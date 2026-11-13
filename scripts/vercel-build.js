@@ -28,7 +28,9 @@ if (missing.length) {
 run('npx prisma generate');
 
 if (process.env.DATABASE_URL) {
-  run('npx prisma migrate deploy');
+  // Migrations need a direct (non-pooled) connection; Neon/Vercel provide one under these names.
+  const direct = process.env.DATABASE_URL_UNPOOLED || process.env.POSTGRES_URL_NON_POOLING;
+  execSync('npx prisma migrate deploy', { stdio: 'inherit', env: direct ? { ...process.env, DATABASE_URL: direct } : process.env });
   try {
     // Only creates categories/products that do not exist yet; never overwrites admin edits.
     run('node ./scripts/seed.js');

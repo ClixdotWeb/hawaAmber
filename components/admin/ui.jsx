@@ -128,9 +128,39 @@ export function Modal({ title, onClose, children }) {
   );
 }
 
+// Serverless hosts (Vercel) reject request bodies over ~4.5 MB, so large photos are scaled down
+// in the browser first. The server still resizes, re-encodes and strips metadata as before.
+const SAFE_UPLOAD_BYTES = 3.5 * 1024 * 1024;
+const MAX_SIDE = 2000;
+
+async function shrinkForUpload(file) {
+  if (file.size <= SAFE_UPLOAD_BYTES || typeof createImageBitmap !== 'function') return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bmp.width * scale);
+    canvas.height = Math.round(bmp.height * scale);
+    canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    bmp.close?.();
+    // PNG may have transparency → WebP keeps it; everything else → JPEG.
+    const type = file.type === 'image/png' ? 'image/webp' : 'image/jpeg';
+    for (const q of [0.9, 0.8, 0.7]) {
+      const blob = await new Promise((res) => canvas.toBlob(res, type, q));
+      if (blob && blob.size <= SAFE_UPLOAD_BYTES) {
+        const name = file.name.replace(/\.[^.]+$/, '') + (type === 'image/webp' ? '.webp' : '.jpg');
+        return new File([blob], name, { type });
+      }
+    }
+  } catch {
+    /* fall through and let the server report the problem */
+  }
+  return file;
+}
+
 export async function uploadImage(file) {
   const form = new FormData();
-  form.append('file', file);
+  form.append('file', await shrinkForUpload(file));
   const r = await api('/api/admin/upload', { method: 'POST', form });
   return r.url;
 }
