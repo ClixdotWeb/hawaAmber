@@ -26,7 +26,8 @@ const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000').re
 export async function generateMetadata() {
   let seo = { title: 'HAWA AMBER | The Fragrance World', description: '' };
   try {
-    seo = await getSetting('seo');
+    // Static pages (e.g. 404) are prerendered at build time, where Vercel may not expose DATABASE_URL — skip the query then.
+    if (process.env.DATABASE_URL) seo = await getSetting('seo');
   } catch {
     /* database unavailable during build — fall back to defaults */
   }
