@@ -2,9 +2,17 @@
 // Vercel never runs `npm start`, so the steps scripts/start-server.js does at startup on Docker
 // (apply migrations, seed missing catalogue rows) happen here, at build time, instead.
 import { execSync } from 'child_process';
+import { ensureDatabaseUrl } from '../lib/db-url.js';
 
 const run = (cmd) => execSync(cmd, { stdio: 'inherit' });
 const isProd = process.env.VERCEL_ENV === 'production';
+
+ensureDatabaseUrl();
+
+// Show which related variable NAMES this build can see (never values), so a mis-named or
+// wrong-environment variable is obvious from the build log.
+const seen = Object.keys(process.env).filter((k) => /DATABASE|POSTGRES|PG|NEON|JWT|SECRET|SITE_URL/i.test(k)).sort();
+console.log(`Environment: ${process.env.VERCEL_ENV || 'local'} | related variables found: ${seen.join(', ') || '(none)'}`);
 
 const missing = ['DATABASE_URL', 'JWT_SECRET'].filter((k) => !process.env[k]);
 if (process.env.JWT_SECRET && process.env.JWT_SECRET.length < 32) missing.push('JWT_SECRET (must be at least 32 characters)');
