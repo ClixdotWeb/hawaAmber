@@ -1,0 +1,24 @@
+# dependencies
+node_modules/
+
+# next.js
+.next/
+out/
+build/
+next-env.d.ts
+
+# logs
+logs
+*.log
+npm-debug.log*
+
+# environment files — never commit secrets (the template file is allowed)
+.env
+.env.*
+!.env.example
+
+# misc
+.DS_Store
+*.pem
+*.zip
+.vercel

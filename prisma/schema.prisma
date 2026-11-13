@@ -1,0 +1,301 @@
+// HAWA AMBER — database schema (PostgreSQL via Prisma)
+// All money values are whole Indian Rupees (INR) stored as Int.
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// ── Accounts ─────────────────────────────────────────────────────────────────
+
+model User {
+  id                   String    @id @default(cuid())
+  name                 String
+  email                String?   @unique
+  phone                String?   @unique
+  password             String
+  role                 String    @default("customer") // customer | admin
+  isActive             Boolean   @default(true)
+  resetPasswordHash    String?
+  resetPasswordExpires DateTime?
+  orders               Order[]
+  addresses            Address[]
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  @@index([role])
+}
+
+model Address {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  phone     String
+  line1     String
+  line2     String   @default("")
+  city      String
+  state     String
+  pincode   String
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+// ── Catalogue ────────────────────────────────────────────────────────────────
+
+model Category {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  slug        String    @unique
+  // type   = product line (Perfume, Body Lotion, Bakhoor, Bakhoor Burner)
+  // family = fragrance family (Fresh, Floral, Fruity, Spicy, Woody)
+  // format = lists products that have a variant of `variantType` (Attar, Car Perfume)
+  kind        String    @default("type")
+  variantType String    @default("")
+  description String    @default("")
+  image       String    @default("")
+  isVisible   Boolean   @default(true)
+  showOnHome  Boolean   @default(false)
+  sortOrder   Int       @default(0)
+  products    Product[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([kind, isVisible])
+}
+
+model Product {
+  id               String           @id @default(cuid())
+  name             String
+  slug             String           @unique
+  productType      String // PERFUME | BODY_LOTION | BAKHOOR | BAKHOOR_BURNER | OTHER
+  shortDescription String           @default("")
+  description      String           @default("")
+  topNotes         String           @default("")
+  heartNotes       String           @default("")
+  baseNotes        String           @default("")
+  details          String           @default("")
+  gender           String           @default("") // "" (unassigned) | him | her | unisex
+  isActive         Boolean          @default(true)
+  isFeatured       Boolean          @default(false)
+  isBestSeller     Boolean          @default(false)
+  sortOrder        Int              @default(0)
+  categories       Category[]
+  variants         ProductVariant[]
+  images           ProductImage[]
+  orderItems       OrderItem[]
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  @@index([isActive, productType])
+  @@index([isActive, isFeatured])
+  @@index([isActive, isBestSeller])
+  @@index([gender])
+}
+
+model ProductVariant {
+  id             String          @id @default(cuid())
+  productId      String
+  product        Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  label          String // e.g. "100 ml", "12 ml Attar", "Standard"
+  type           String          @default("STANDARD") // SPRAY | ATTAR | CAR_PERFUME | LOTION | STANDARD
+  sizeMl         Int?
+  sku            String          @unique
+  price          Int
+  compareAtPrice Int?
+  stock          Int             @default(0)
+  isActive       Boolean         @default(true)
+  sortOrder      Int             @default(0)
+  orderItems     OrderItem[]
+  stockMovements StockMovement[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@unique([productId, label])
+  @@index([type])
+}
+
+model ProductImage {
+  id        String   @id @default(cuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  url       String
+  alt       String   @default("")
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([productId, sortOrder])
+}
+
+model StockMovement {
+  id            String         @id @default(cuid())
+  variantId     String
+  variant       ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  change        Int
+  resultingStock Int
+  reason        String // ORDER | CANCEL | ADMIN_SET | ADMIN_ADJUST
+  orderId       String?
+  note          String         @default("")
+  actor         String         @default("")
+  createdAt     DateTime       @default(now())
+
+  @@index([variantId, createdAt])
+}
+
+// ── Orders ───────────────────────────────────────────────────────────────────
+
+model Order {
+  id                String      @id @default(cuid())
+  orderNumber       String      @unique
+  accessKey         String // secret used by the guest confirmation page
+  idempotencyKey    String      @unique
+  userId            String?
+  user              User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  customerName      String
+  email             String
+  phone             String
+  shippingAddress   Json // { line1, line2, city, state, pincode, country }
+  subtotal          Int
+  discount          Int         @default(0)
+  couponCode        String      @default("")
+  shippingCharge    Int         @default(0)
+  total             Int
+  paymentMethod     String // RAZORPAY | COD
+  paymentStatus     String      @default("PENDING") // PENDING | PAID | FAILED | REFUND_PENDING | REFUNDED
+  status            String // PENDING_PAYMENT | PENDING | CONFIRMED | PROCESSING | SHIPPED | DELIVERED | CANCELLED | PAYMENT_REVIEW
+  razorpayOrderId   String?     @unique
+  razorpayPaymentId String?
+  stockDeducted     Boolean     @default(false)
+  courierName       String      @default("")
+  trackingNumber    String      @default("")
+  trackingUrl       String      @default("")
+  customerNote      String      @default("")
+  adminNote         String      @default("")
+  items             OrderItem[]
+  events            OrderEvent[]
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  @@index([status])
+  @@index([paymentStatus])
+  @@index([createdAt])
+  @@index([email])
+  @@index([phone])
+  @@index([userId])
+}
+
+model OrderItem {
+  id           String          @id @default(cuid())
+  orderId      String
+  order        Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId    String?
+  product      Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
+  variantId    String?
+  variant      ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  productName  String
+  variantLabel String
+  sku          String
+  image        String          @default("")
+  unitPrice    Int
+  quantity     Int
+  lineTotal    Int
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+model OrderEvent {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  type      String // STATUS | PAYMENT | NOTE
+  from      String   @default("")
+  to        String   @default("")
+  note      String   @default("")
+  actor     String   @default("system")
+  createdAt DateTime @default(now())
+
+  @@index([orderId, createdAt])
+}
+
+model Coupon {
+  id          String    @id @default(cuid())
+  code        String    @unique // stored upper-case
+  type        String // PERCENT | FIXED
+  value       Int
+  minSubtotal Int       @default(0)
+  maxDiscount Int?
+  usageLimit  Int?
+  usedCount   Int       @default(0)
+  startsAt    DateTime?
+  expiresAt   DateTime?
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+// ── Content & settings ───────────────────────────────────────────────────────
+
+model Banner {
+  id          String   @id @default(cuid())
+  placement   String   @default("HERO") // HERO | PROMO
+  eyebrow     String   @default("")
+  title       String   @default("")
+  description String   @default("")
+  image       String   @default("")
+  mobileImage String   @default("")
+  ctaText     String   @default("")
+  ctaLink     String   @default("")
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([placement, isActive])
+}
+
+model Setting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String   @default("")
+  subject   String   @default("")
+  message   String
+  status    String   @default("unread") // unread | read | archived
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Newsletter {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  status    String   @default("subscribed")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model StoredImage {
+  id        String   @id @default(cuid())
+  data      Bytes
+  mimeType  String   @default("image/jpeg")
+  filename  String   @default("")
+  size      Int      @default(0)
+  width     Int?
+  height    Int?
+  createdAt DateTime @default(now())
+}
