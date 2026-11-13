@@ -1,15 +1,23 @@
-import { Inter, Inter_Tight, Cormorant_Garamond, Jost, Italiana, Bodoni_Moda } from 'next/font/google';
+import localFont from 'next/font/local';
 import '../styles/globals.css';
 import Providers from '@/components/Providers';
 import { getSetting } from '@/lib/settings';
 
-const display = Inter_Tight({ subsets: ['latin'], weight: ['500', '600', '700'], style: ['normal', 'italic'], variable: '--font-display', display: 'swap' });
-const text = Inter({ subsets: ['latin'], weight: ['400', '500', '600'], variable: '--font-text', display: 'swap' });
+// Fonts are self-hosted from app/fonts (Google Fonts' variable woff2 files, latin subset), so builds never depend on
+// fetching fonts.googleapis.com — that fetch failed on Vercel ("An error occurred in next/font").
+const display = localFont({
+  src: [
+    { path: './fonts/inter-tight.woff2', weight: '100 900', style: 'normal' },
+    { path: './fonts/inter-tight-italic.woff2', weight: '100 900', style: 'italic' },
+  ],
+  variable: '--font-display', display: 'swap',
+});
+const text = localFont({ src: './fonts/inter.woff2', weight: '100 900', variable: '--font-text', display: 'swap' });
 // storefront theme: elegant serif display + light clean sans (admin keeps Inter)
-const luxSerif = Cormorant_Garamond({ subsets: ['latin'], weight: ['400', '500', '600'], variable: '--font-lux-serif', display: 'swap' });
-const luxSans = Jost({ subsets: ['latin'], weight: ['300', '400', '500'], variable: '--font-lux-sans', display: 'swap' });
-const luxDisplay = Italiana({ subsets: ['latin'], weight: ['400'], variable: '--font-lux-display', display: 'swap' });
-const luxDidone = Bodoni_Moda({ subsets: ['latin'], weight: ['500', '600', '700'], variable: '--font-lux-didone', display: 'swap' });
+const luxSerif = localFont({ src: './fonts/cormorant-garamond.woff2', weight: '300 700', variable: '--font-lux-serif', display: 'swap' });
+const luxSans = localFont({ src: './fonts/jost.woff2', weight: '100 900', variable: '--font-lux-sans', display: 'swap' });
+const luxDisplay = localFont({ src: './fonts/italiana.woff2', weight: '400', variable: '--font-lux-display', display: 'swap' });
+const luxDidone = localFont({ src: './fonts/bodoni-moda.woff2', weight: '400 900', variable: '--font-lux-didone', display: 'swap' });
 
 export const viewport = { themeColor: '#f3eee8', width: 'device-width', initialScale: 1 };
 
