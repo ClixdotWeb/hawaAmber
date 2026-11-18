@@ -12,6 +12,9 @@ export const CATEGORIES = [
   // product lines
   { name: 'Bakhoor', slug: 'bakhoor', kind: 'type', sortOrder: 6, showOnHome: true },
   { name: 'Bakhoor Burner', slug: 'bakhoor-burner', kind: 'type', sortOrder: 7, showOnHome: true },
+  // added at the client's request (2026-11-18); products are added in the admin (no prices in the catalogue PDF)
+  { name: 'Gift', slug: 'gift', kind: 'type', sortOrder: 9, showOnHome: true, image: '/media/tile-gift.jpg' },
+  { name: 'Combo', slug: 'combo', kind: 'type', sortOrder: 10, showOnHome: true, image: '/media/tile-combo.jpg' },
   { name: 'Perfumes', slug: 'perfume', kind: 'type', sortOrder: 20, showOnHome: false },
   { name: 'Body Lotion', slug: 'body-lotion', kind: 'type', sortOrder: 21, showOnHome: false },
   // formats — list products that have a variant of this type

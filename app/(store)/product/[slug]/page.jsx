@@ -65,7 +65,7 @@ export default async function ProductPage({ params, searchParams }) {
       </nav>
 
       <div className="pdp">
-        <div style={{ '--tint': tintFor(family?.slug, product.productType) }}><ProductGallery images={product.images} name={product.name} typeLabel={PRODUCT_TYPES[product.productType]} initialLabel={initial.label} /></div>
+        <div style={{ '--tint': tintFor(family?.slug, product.productType) }}><ProductGallery images={product.images} variants={client.variants.map((v) => ({ label: v.label, type: v.type }))} name={product.name} typeLabel={PRODUCT_TYPES[product.productType]} initialLabel={initial.label} /></div>
         <div className="pdp__info">
           <div className="stack stack--sm">
             <span className="eyebrow">{[PRODUCT_TYPES[product.productType], family?.name, GENDERS[product.gender]].filter(Boolean).join(' · ')}</span>

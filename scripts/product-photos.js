@@ -19,6 +19,10 @@ const OUT = path.join(ROOT, 'public', 'products');
 export const PHOTO_FILES = {
   '100ml.png': 'perfume-100ml.jpg',
   '50ml.png': 'perfume-50ml.jpg',
+  '20 ml.png': 'perfume-20ml.jpg',
+  'Car perfume 12 ml.png': 'car-perfume-12ml-yellow.jpg',
+  'Car perfume 12 ml (2).png': 'car-perfume-12ml-purple.jpg',
+  'Car perfume 12 ml (3).png': 'car-perfume-12ml-black.jpg',
   '12ml attar.png': 'attar-12ml.jpg',
   '6ml attar.png': 'attar-6ml.jpg',
   'Body lotion 12 ml.png': 'body-lotion-12ml.jpg',
@@ -34,9 +38,12 @@ export const PHOTO_FILES = {
 };
 
 const BY_TYPE = {
-  PERFUME: [['perfume-100ml.jpg', '100 ml'], ['perfume-50ml.jpg', '50 ml'], ['attar-12ml.jpg', '12 ml Attar'], ['attar-6ml.jpg', '6 ml Attar']],
+  PERFUME: [['perfume-100ml.jpg', '100 ml'], ['perfume-50ml.jpg', '50 ml'], ['perfume-20ml.jpg', '20 ml'], ['attar-12ml.jpg', '12 ml Attar'], ['attar-6ml.jpg', '6 ml Attar']],
   BODY_LOTION: [['body-lotion-12ml.jpg', '12 ml'], ['body-lotion-6ml.jpg', '6 ml']],
 };
+// Car perfume: three hanging-bottle colours, one per perfume (by catalogue position). Always last in the gallery,
+// so a bottle photo still leads the card.
+const CAR_PERFUME = ['car-perfume-12ml-yellow.jpg', 'car-perfume-12ml-purple.jpg', 'car-perfume-12ml-black.jpg'];
 const BY_SLUG = {
   'badi-al-oud-bakhoor': 'bakhoor-25g.jpg',
   'ameer-al-oud-bakhoor': 'bakhoor-25g.jpg',
@@ -66,9 +73,13 @@ const exists = (file) => fs.existsSync(path.join(OUT, file));
 
 /** Photos for a product, in gallery order: [{ url, alt }]. Empty when there is no matching photo. */
 export function photosFor({ productType, slug, name }) {
-  const list = BY_TYPE[productType]
+  let list = BY_TYPE[productType]
     ? rotate(BY_TYPE[productType], positionOf(productType, name)).map(([file, label]) => ({ file, alt: `${name} — ${label}` }))
     : BY_SLUG[slug] ? [{ file: BY_SLUG[slug], alt: name }] : [];
+  if (productType === 'PERFUME') {
+    const i = Math.max(0, ORDER.PERFUME.indexOf(String(name).toUpperCase()));
+    list = [...list, { file: CAR_PERFUME[i % CAR_PERFUME.length], alt: `${name} — 12 ml Car Perfume` }];
+  }
   return list.filter((x) => exists(x.file)).map((x) => ({ url: `/products/${x.file}`, alt: x.alt }));
 }
 

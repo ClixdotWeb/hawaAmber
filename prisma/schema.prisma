@@ -54,7 +54,7 @@ model Category {
   id          String    @id @default(cuid())
   name        String    @unique
   slug        String    @unique
-  // type   = product line (Perfume, Body Lotion, Bakhoor, Bakhoor Burner)
+  // type   = product line (Perfume, Body Lotion, Bakhoor, Bakhoor Burner, Gift, Combo)
   // family = fragrance family (Fresh, Floral, Fruity, Spicy, Woody)
   // format = lists products that have a variant of `variantType` (Attar, Car Perfume)
   kind        String    @default("type")
@@ -75,7 +75,7 @@ model Product {
   id               String           @id @default(cuid())
   name             String
   slug             String           @unique
-  productType      String // PERFUME | BODY_LOTION | BAKHOOR | BAKHOOR_BURNER | OTHER
+  productType      String // PERFUME | BODY_LOTION | BAKHOOR | BAKHOOR_BURNER | GIFT | COMBO | OTHER
   shortDescription String           @default("")
   description      String           @default("")
   topNotes         String           @default("")
