@@ -6,7 +6,7 @@ import ProductPurchase from '@/components/store/ProductPurchase';
 import ProductCard from '@/components/store/ProductCard';
 import { getProductBySlug, getRelatedProducts, isAvailable } from '@/lib/catalog';
 import { getSetting } from '@/lib/settings';
-import { GENDERS, PRODUCT_TYPES, formatINR, tintFor } from '@/lib/format';
+import { GENDERS, PRODUCT_TYPES, VARIANT_TYPES, formatINR, tintFor } from '@/lib/format';
 
 export async function generateMetadata({ params }) {
   const p = await getProductBySlug((await params).slug);
@@ -26,21 +26,25 @@ export default async function ProductPage({ params, searchParams }) {
   if (!product) notFound();
   const [related, shipping] = await Promise.all([getRelatedProducts(product), getSetting('policies')]);
 
-  // initial variant: ?variant=id, else first in-stock of ?format=TYPE, else first in-stock, else first
+  // ?format=TYPE (from the Attar / Car Perfume listings): the page shows only that format's sizes, photos and prices.
   const byFormat = sp.format ? product.variants.filter((v) => v.type === sp.format) : [];
-  const pool = byFormat.length ? byFormat : product.variants;
-  // With no size in the URL, open on the size shown in the lead photo (the one on the shop card), when it can be bought
-  // or nothing can.
-  const photoVariant = sp.format ? null : product.variants.find((v) => (product.images[0]?.alt || '').endsWith(` — ${v.label}`));
-  const usePhotoVariant = photoVariant && (isAvailable(photoVariant) || !product.variants.some(isAvailable));
-  const initial = product.variants.find((v) => v.id === sp.variant) || (usePhotoVariant ? photoVariant : null) || pool.find(isAvailable) || product.variants.find(isAvailable) || pool[0];
+  const formatView = byFormat.length > 0;
+  const variants = formatView ? byFormat : product.variants;
+  // initial variant: ?variant=id, else the size in the lead photo (the one on the shop card) when it can be bought
+  // or nothing can, else first in-stock, else first
+  const photoVariant = formatView ? null : variants.find((v) => (product.images[0]?.alt || '').endsWith(` — ${v.label}`));
+  const usePhotoVariant = photoVariant && (isAvailable(photoVariant) || !variants.some(isAvailable));
+  const initial = variants.find((v) => v.id === sp.variant) || (usePhotoVariant ? photoVariant : null) || variants.find(isAvailable) || variants[0];
+  const formatImage = formatView ? product.images.find((im) => variants.some((v) => (im.alt || '').endsWith(` — ${v.label}`))) : null;
+  const formatSlug = formatView ? VARIANT_TYPES[sp.format].toLowerCase().replace(/\s+/g, '-') : '';
 
   const family = product.categories.find((c) => c.kind === 'family');
   const type = product.categories.find((c) => c.kind === 'type');
   const hasNotes = product.topNotes || product.heartNotes || product.baseNotes;
   const client = {
-    id: product.id, slug: product.slug, name: product.name, image: product.images[0]?.url || '',
-    variants: product.variants.map((v) => ({ id: v.id, label: v.label, type: v.type, price: v.price, compareAtPrice: v.compareAtPrice, stock: Math.max(0, v.stock), sku: v.sku })),
+    id: product.id, slug: product.slug, name: product.name, image: (formatImage || product.images[0])?.url || '',
+    format: formatView ? sp.format : '',
+    variants: variants.map((v) => ({ id: v.id, label: v.label, type: v.type, price: v.price, compareAtPrice: v.compareAtPrice, stock: Math.max(0, v.stock), sku: v.sku })),
   };
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -60,15 +64,16 @@ export default async function ProductPage({ params, searchParams }) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
       <nav className="crumbs" aria-label="Breadcrumb">
         <Link href="/">Home</Link><span>/</span><Link href="/products">Shop</Link>
-        {type ? <><span>/</span><Link href={`/products?category=${type.slug}`}>{type.name}</Link></> : null}
+        {formatView ? <><span>/</span><Link href={`/products?category=${formatSlug}`}>{VARIANT_TYPES[sp.format]}</Link></>
+          : type ? <><span>/</span><Link href={`/products?category=${type.slug}`}>{type.name}</Link></> : null}
         <span>/</span><span aria-current="page">{product.name}</span>
       </nav>
 
       <div className="pdp">
-        <div style={{ '--tint': tintFor(family?.slug, product.productType) }}><ProductGallery images={product.images} variants={client.variants.map((v) => ({ label: v.label, type: v.type }))} name={product.name} typeLabel={PRODUCT_TYPES[product.productType]} initialLabel={initial.label} /></div>
+        <div style={{ '--tint': tintFor(family?.slug, product.productType) }}><ProductGallery images={product.images} variants={product.variants.map((v) => ({ label: v.label, type: v.type }))} name={product.name} typeLabel={PRODUCT_TYPES[product.productType]} initialLabel={initial.label} /></div>
         <div className="pdp__info">
           <div className="stack stack--sm">
-            <span className="eyebrow">{[PRODUCT_TYPES[product.productType], family?.name, GENDERS[product.gender]].filter(Boolean).join(' · ')}</span>
+            <span className="eyebrow">{[formatView ? VARIANT_TYPES[sp.format] : PRODUCT_TYPES[product.productType], family?.name, GENDERS[product.gender]].filter(Boolean).join(' · ')}</span>
             <h1 className="pdp__title">{product.name}</h1>
             {product.shortDescription ? <p className="pdp__short">{product.shortDescription}</p> : null}
           </div>
@@ -101,7 +106,7 @@ export default async function ProductPage({ params, searchParams }) {
                   <dt>Type</dt><dd>{PRODUCT_TYPES[product.productType]}</dd>
                   {family ? <><dt>Fragrance family</dt><dd>{family.name}</dd></> : null}
                   {product.gender ? <><dt>Suitable for</dt><dd>{GENDERS[product.gender]}</dd></> : null}
-                  <dt>Available sizes</dt><dd>{product.variants.map((v) => v.label).join(', ')}</dd>
+                  <dt>Available sizes</dt><dd>{variants.map((v) => v.label).join(', ')}</dd>
                 </dl>
                 {product.details ? <p style={{ marginTop: 14, marginBottom: 0 }}>{product.details}</p> : null}
               </div>

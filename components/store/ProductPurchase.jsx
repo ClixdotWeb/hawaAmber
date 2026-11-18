@@ -41,7 +41,7 @@ export default function ProductPurchase({ product, initialVariantId }) {
     if (picked) window.dispatchEvent(new CustomEvent('hawa:variant', { detail: { label: picked.label } }));
     const url = new URL(window.location.href);
     url.searchParams.set('variant', id);
-    url.searchParams.delete('format');
+    if (!product.format) url.searchParams.delete('format'); // the Attar / Car Perfume view keeps its format
     window.history.replaceState(null, '', url);
   };
 
