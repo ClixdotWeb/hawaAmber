@@ -277,9 +277,7 @@ body:has(.lux) {
   position: sticky;
   top: 0;
   z-index: 50;
-  background: rgba(246, 236, 227, 0.96);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(246, 236, 227, 0.98);
   border-bottom: 0;
   transition: box-shadow 0.25s;
 }
@@ -712,8 +710,8 @@ body:has(.lux) {
   left: -40px;
   z-index: 0;
   pointer-events: none;
-  background: url('/media/hero-background-5.jpg') center bottom / cover no-repeat;
-  filter: blur(26px) saturate(1.05);
+  /* pre-blurred copy (blur 26 + saturate baked in) — a live CSS blur on a full-screen layer is slow to paint */
+  background: url('/media/hero-background-5-blur-soft.jpg') center bottom / cover no-repeat;
   opacity: 0.85;
   -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 22%);
   mask-image: linear-gradient(180deg, transparent 0%, #000 22%);
@@ -1229,8 +1227,9 @@ body:has(.lux) {
   z-index: 0;
   pointer-events: none;
   opacity: 1;
-  background: url('/media/hero-background-5.jpg') center / cover no-repeat;
-  filter: blur(28px) brightness(0.82) saturate(1.05);
+  /* pre-blurred copy (blur 28 + brightness/saturate baked in) — no live CSS blur */
+  background: url('/media/hero-background-5-blur.jpg') center / cover no-repeat;
+  filter: none;
   -webkit-mask-image: none;
   mask-image: none;
 }
@@ -3006,11 +3005,9 @@ body:has(.lux) .toast--error {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.94);
   border: 0;
   color: var(--hero-ink);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
   transition: background 0.15s, transform 0.15s;
 }
 
@@ -3976,4 +3973,24 @@ body:has(.lux) .toast--error {
   .lux .hdr__logo { gap: 8px; }
   .lux .hdr__logo img.hdr__emblem { height: 30px; }
   .lux .hdr__logo img.hdr__name { height: 20px; }
+}
+
+/* ═══ Performance on phones / tablets ═══
+   Glass (backdrop-filter) is costly on mobile GPUs: swap it for a solid tint of the same colour on touch devices. */
+@media (hover: none), (max-width: 860px) {
+  .lux .hero-btn,
+  .lux .hero-btn--dark,
+  .lux .hslider__arrow,
+  .lux:has(.hslider) .hdr:not(.is-scrolled) .hdr__main,
+  .lux:has(.hslider) .hdr:not(.is-scrolled) .hdr__nav,
+  .lux:has(.hslider) .hdr:not(.is-scrolled) .hdr__nav .hdr__link {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .lux .hero-btn,
+  .lux .hero-btn--dark,
+  .lux:has(.hslider) .hdr:not(.is-scrolled) .hdr__main,
+  .lux:has(.hslider) .hdr:not(.is-scrolled) .hdr__nav .hdr__link {
+    background: rgba(110, 92, 78, 0.72);
+  }
 }
