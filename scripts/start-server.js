@@ -38,6 +38,15 @@ async function start() {
     console.warn('Seed step reported a problem (continuing):', err.message);
   }
 
+  if (process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD) {
+    try {
+      // Creates the first administrator from ADMIN_EMAIL / ADMIN_PASSWORD if that account does not exist yet.
+      execSync('node ./scripts/create-admin.js --if-missing', { stdio: 'inherit' });
+    } catch (err) {
+      console.warn('Admin account step reported a problem (continuing):', err.message);
+    }
+  }
+
   const child = spawn('next', ['start', '-p', process.env.PORT || '3000'], { stdio: 'inherit', shell: process.platform === 'win32' });
   for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { try { child.kill(sig); } catch { /* gone */ } });
   child.on('exit', (code, signal) => process.exit(code ?? (signal ? 0 : 1)));

@@ -14,8 +14,13 @@ async function main() {
   if (!email || !email.includes('@')) throw new Error('Set ADMIN_EMAIL to a valid e-mail address.');
   if (password.length < 10) throw new Error('Set ADMIN_PASSWORD (at least 10 characters).');
 
-  const hash = await bcrypt.hash(password, 11);
   const existing = await prisma.user.findUnique({ where: { email } });
+  // --if-missing (used on server start): create the admin once, never reset a password changed later in the admin
+  if (existing && process.argv.includes('--if-missing')) {
+    console.log(`Admin account already exists: ${email}`);
+    return;
+  }
+  const hash = await bcrypt.hash(password, 11);
   if (existing) {
     await prisma.user.update({ where: { id: existing.id }, data: { role: 'admin', password: hash, name, isActive: true } });
     console.log(`Admin account updated: ${email}`);
