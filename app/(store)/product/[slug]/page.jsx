@@ -4,8 +4,13 @@ import { ChevronDown } from 'lucide-react';
 import ProductGallery from '@/components/store/ProductGallery';
 import ProductPurchase from '@/components/store/ProductPurchase';
 import ProductCard from '@/components/store/ProductCard';
+import ProductReviews from '@/components/store/ProductReviews';
+import RecentlyViewed from '@/components/store/RecentlyViewed';
+import Stars from '@/components/store/Stars';
+import { productReviews } from '@/lib/reviews';
+import { storeWhatsApp } from '@/lib/whatsapp';
 import { getProductBySlug, getRelatedProducts, isAvailable } from '@/lib/catalog';
-import { getSetting } from '@/lib/settings';
+import { getSettings } from '@/lib/settings';
 import { GENDERS, PRODUCT_TYPES, VARIANT_TYPES, formatINR, tintFor } from '@/lib/format';
 
 export async function generateMetadata({ params }) {
@@ -15,6 +20,8 @@ export async function generateMetadata({ params }) {
   return {
     title: p.name,
     description: p.shortDescription || `${p.name} — ${PRODUCT_TYPES[p.productType]} from HAWA AMBER, from ${formatINR(from)}.`,
+    // one URL per product: ?format= / ?variant= views point back to it
+    alternates: { canonical: `/product/${p.slug}` },
     openGraph: p.images[0] ? { images: [{ url: p.images[0].url }] } : undefined,
   };
 }
@@ -24,7 +31,12 @@ export default async function ProductPage({ params, searchParams }) {
   const sp = await searchParams;
   const product = await getProductBySlug(slug);
   if (!product) notFound();
-  const [related, shipping] = await Promise.all([getRelatedProducts(product), getSetting('policies')]);
+  const [related, { policies: shipping, shipping: ship, payments, store }, reviews] = await Promise.all([
+    getRelatedProducts(product),
+    getSettings(['policies', 'shipping', 'payments', 'store']),
+    productReviews(product.id),
+  ]);
+  const perks = { cod: payments.codEnabled, flatRate: Number(ship.flatRate) || 0, freeShippingThreshold: Number(ship.freeShippingThreshold) || 0, daysMin: Number(ship.deliveryDaysMin) || 0, daysMax: Number(ship.deliveryDaysMax) || 0 };
 
   // ?format=TYPE (from the Attar / Car Perfume listings): the page shows only that format's sizes, photos and prices.
   const byFormat = sp.format ? product.variants.filter((v) => v.type === sp.format) : [];
@@ -53,6 +65,7 @@ export default async function ProductPage({ params, searchParams }) {
     image: product.images.map((i) => i.url),
     description: product.shortDescription || product.description || undefined,
     brand: { '@type': 'Brand', name: 'HAWA AMBER' },
+    ...(reviews.count ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: reviews.avg, reviewCount: reviews.count } } : {}),
     offers: product.variants.map((v) => ({
       '@type': 'Offer', sku: v.sku, name: v.label, price: v.price, priceCurrency: 'INR',
       availability: v.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
@@ -75,10 +88,11 @@ export default async function ProductPage({ params, searchParams }) {
           <div className="stack stack--sm">
             <span className="eyebrow">{[formatView ? VARIANT_TYPES[sp.format] : PRODUCT_TYPES[product.productType], family?.name, GENDERS[product.gender]].filter(Boolean).join(' · ')}</span>
             <h1 className="pdp__title">{product.name}</h1>
+            {reviews.count ? <a href="#reviews" className="pdp__rating"><Stars value={reviews.avg} count={reviews.count} showValue size={15} /></a> : null}
             {product.shortDescription ? <p className="pdp__short">{product.shortDescription}</p> : null}
           </div>
 
-          <ProductPurchase product={client} initialVariantId={initial.id} />
+          <ProductPurchase product={client} initialVariantId={initial.id} initialQty={sp.qty} perks={perks} whatsapp={storeWhatsApp(store)} />
 
           <div className="pdp__acc">
             {product.description ? (
@@ -123,12 +137,15 @@ export default async function ProductPage({ params, searchParams }) {
         </div>
       </div>
 
+      <ProductReviews productId={product.id} slug={product.slug} initial={{ ...reviews, items: reviews.items.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() })) }} />
+
       {related.length ? (
         <section className="section" style={{ paddingTop: 0 }}>
           <div className="section-head"><div className="section-head__text"><span className="eyebrow">You may also like</span><h2>Related fragrances</h2></div></div>
           <div className="grid grid--products">{related.map((p) => <ProductCard key={p.id} product={p} />)}</div>
         </section>
       ) : null}
+      <RecentlyViewed excludeId={product.id} />
     </div>
   );
 }

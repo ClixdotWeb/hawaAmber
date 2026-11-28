@@ -120,6 +120,12 @@ async function main() {
 
   await attachIllustrations();
   await seedDefaultContentOnce();
+  // Car Perfume tile: the illustration is replaced by the client's real photo — only while the tile still shows the
+  // original illustration, so an image chosen in the admin is kept.
+  await prisma.category.updateMany({
+    where: { slug: 'car-perfume', image: '/catalog-art/tile-car-perfume.jpg' },
+    data: { image: '/catalog-art/tile-car-perfume-photo.jpg' },
+  });
 
   const [p, v] = await Promise.all([prisma.product.count(), prisma.productVariant.count()]);
   console.log(`Done. ${created} new product(s). Database now has ${p} products and ${v} variants.`);

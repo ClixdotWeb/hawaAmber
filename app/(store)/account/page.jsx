@@ -4,12 +4,24 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
+import { useCart } from '@/context/CartContext';
+import { useToast } from '@/context/ToastContext';
+import { RotateCcw } from 'lucide-react';
 import { api } from '@/lib/api-client';
 import { formatINR, formatDate, ORDER_STATUS } from '@/lib/format';
 
 function Orders() {
   const [orders, setOrders] = useState(null);
   const [error, setError] = useState('');
+  const { add, setOpen } = useCart();
+  const { toast } = useToast();
+  // Buy again: put the same sizes and quantities back in the bag (prices and stock are re-checked by the bag)
+  const buyAgain = (o) => {
+    const lines = o.items.filter((i) => i.variantId);
+    if (!lines.length) { toast('These items are no longer available.'); return; }
+    lines.forEach((i) => add(i.variantId, i.quantity, { productName: i.productName, variantLabel: i.variantLabel, image: i.image }));
+    setOpen(true);
+  };
   useEffect(() => { api('/api/orders').then(setOrders).catch((e) => setError(e.message)); }, []);
   if (error) return <div className="notice notice--error">{error}</div>;
   if (!orders) return <p className="muted">Loading orders…</p>;
@@ -17,13 +29,18 @@ function Orders() {
   return (
     <div className="stack">
       {orders.map((o) => (
-        <Link key={o.id} href={`/order/${o.id}?key=${encodeURIComponent(o.accessKey)}`} className="card row row--between" style={{ padding: 18 }}>
+        <div key={o.id} className="card order-card">
+        <Link href={`/order/${o.id}?key=${encodeURIComponent(o.accessKey)}`} className="row row--between order-card__link">
           <span className="stack stack--sm">
             <span className="serif" style={{ fontSize: '1.25rem' }}>Order {o.orderNumber}</span>
             <span className="muted small">{formatDate(o.createdAt)} · {o.items.length} {o.items.length === 1 ? 'item' : 'items'}</span>
           </span>
           <span className="row"><span className="status-pill">{ORDER_STATUS[o.status]}</span><span>{formatINR(o.total)}</span></span>
         </Link>
+        {o.status !== 'PENDING_PAYMENT' ? (
+          <button type="button" className="btn btn--ghost btn--sm order-card__again" onClick={() => buyAgain(o)}><RotateCcw size={14} aria-hidden /> Buy again</button>
+        ) : null}
+        </div>
       ))}
     </div>
   );

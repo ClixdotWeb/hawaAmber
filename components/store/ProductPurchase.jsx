@@ -1,24 +1,34 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Minus, Plus } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Minus, Plus, Truck } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { useToast } from '@/context/ToastContext';
 import { formatINR, VARIANT_TYPES } from '@/lib/format';
+import { pushRecent } from '@/lib/recent';
+import { waLink } from '@/lib/whatsapp';
 import WishlistButton from './WishlistButton';
+import PincodeCheck from './PincodeCheck';
+import { WhatsAppIcon } from './WhatsAppFab';
 
 const LOW_STOCK = 5;
 
-export default function ProductPurchase({ product, initialVariantId }) {
+// perks: { cod, freeShippingThreshold, flatRate, daysMin, daysMax } from the admin settings; whatsapp: store number (digits)
+export default function ProductPurchase({ product, initialVariantId, initialQty = 1, perks = {}, whatsapp = '' }) {
+  const router = useRouter();
   const { add, setOpen } = useCart();
   const { toast } = useToast();
   const [selectedId, setSelectedId] = useState(initialVariantId);
-  const [qty, setQty] = useState(1);
+  // ?qty= from the product card's quantity stepper
+  const [qty, setQty] = useState(() => Math.max(1, Math.min(20, Math.floor(Number(initialQty)) || 1)));
   const v = product.variants.find((x) => x.id === selectedId) || product.variants[0];
   const maxQty = Math.max(0, Math.min(20, v.stock));
   const available = v.stock > 0;
 
   useEffect(() => { setQty((q) => Math.max(1, Math.min(q, maxQty || 1))); }, [maxQty]);
+  const [origin, setOrigin] = useState('');
+  useEffect(() => { pushRecent(product.id); setOrigin(window.location.origin); }, [product.id]);
   useEffect(() => {
     document.body.classList.add('has-sticky-buy');
     return () => document.body.classList.remove('has-sticky-buy');
@@ -50,6 +60,18 @@ export default function ProductPurchase({ product, initialVariantId }) {
     add(v.id, qty, { productName: product.name, variantLabel: v.label, image: product.image, slug: product.slug });
     toast(`${product.name} (${v.label}) added to your bag`, { action: { onClick: () => setOpen(true), label: 'View bag' } });
   };
+
+  // Buy now: add this size and go straight to checkout
+  const buyNow = () => {
+    if (!available) return;
+    add(v.id, qty, { productName: product.name, variantLabel: v.label, image: product.image, slug: product.slug });
+    router.push('/checkout');
+  };
+
+  const askLink = whatsapp ? waLink(whatsapp, `Hi HAWA AMBER, I'm interested in ${product.name} (${v.label}). ${origin}/product/${product.slug}`) : '';
+  const freeFrom = Number(perks.flatRate) > 0 ? Number(perks.freeShippingThreshold) || 0 : 0;
+  const shipLine = Number(perks.flatRate) === 0 && perks.flatRate !== undefined ? 'Free shipping on every order'
+    : freeFrom > 0 ? (v.price * qty >= freeFrom ? 'This order ships free' : `Free shipping on orders above ${formatINR(freeFrom)}`) : '';
 
   const stockLine = !available
     ? <span className="stock stock--out">Out of stock</span>
@@ -99,13 +121,29 @@ export default function ProductPurchase({ product, initialVariantId }) {
         <button type="button" className="btn" onClick={addToBag} disabled={!available}>{available ? `Add to bag — ${formatINR(v.price * qty)}` : 'Out of stock'}</button>
         <WishlistButton productId={product.id} name={product.name} className="icon-btn" />
       </div>
+      {available ? (
+        <button type="button" className="btn btn--ghost btn--block buy-now" onClick={buyNow}>
+          Buy now
+        </button>
+      ) : null}
+
+      {shipLine ? <p className="pdp__perk"><Truck size={15} strokeWidth={1.5} aria-hidden /> {shipLine}</p> : null}
+      <PincodeCheck cod={Boolean(perks.cod)} daysMin={Number(perks.daysMin) || 0} daysMax={Number(perks.daysMax) || 0} />
+      {askLink ? (
+        <a className="pdp__ask" href={askLink} target="_blank" rel="noopener noreferrer">
+          <WhatsAppIcon size={16} /> Questions? Ask us on WhatsApp
+        </a>
+      ) : null}
 
       <div className="sticky-buy">
         <div className="sticky-buy__info">
           <div className="sticky-buy__name">{product.name}</div>
           <div className="small muted">{v.label} · {formatINR(v.price)}</div>
         </div>
-        <button type="button" className="btn" onClick={addToBag} disabled={!available}>{available ? 'Add to bag' : 'Sold out'}</button>
+        <div className="sticky-buy__btns">
+          {available ? <button type="button" className="btn btn--ghost" onClick={buyNow}>Buy now</button> : null}
+          <button type="button" className="btn" onClick={addToBag} disabled={!available}>{available ? 'Add to bag' : 'Sold out'}</button>
+        </div>
       </div>
     </>
   );

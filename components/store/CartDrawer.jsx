@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { X, Minus, Plus, Trash2, ShoppingBag } from 'lucide-react';
+import { X, Minus, Plus, Trash2, ShoppingBag, Banknote, Truck } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { formatINR } from '@/lib/format';
+import { api } from '@/lib/api-client';
 import ProductImage from './ProductImage';
 
 export function CartLine({ line, hint, compact = false }) {
@@ -83,7 +84,36 @@ export function FreeShipping({ quote }) {
   );
 }
 
-export default function CartDrawer() {
+// Empty bag: a few best sellers so the customer has somewhere to go (loaded once, only when needed)
+function EmptyBagPicks({ onPick }) {
+  const { add } = useCart();
+  const [items, setItems] = useState(null);
+  useEffect(() => {
+    api('/api/products?sort=bestsellers&inStock=1&limit=4').then((d) => setItems(d.items || [])).catch(() => setItems([]));
+  }, []);
+  if (!items?.length) return null;
+  return (
+    <div className="bag-picks">
+      <div className="bag-picks__title">Customer favourites</div>
+      {items.map((p) => (
+        <div className="bag-pick" key={p.id}>
+          <Link href={`/product/${p.slug}`} onClick={onPick} aria-label={p.name}><ProductImage src={p.image} alt={p.alt} name={p.name} sizes="60px" /></Link>
+          <div>
+            <Link href={`/product/${p.slug}`} onClick={onPick} className="bag-pick__name">{p.name}</Link>
+            <div className="muted small">{p.singlePrice ? '' : 'from '}{formatINR(p.fromPrice)}</div>
+          </div>
+          {p.variantCount === 1 && p.quickVariant ? (
+            <button type="button" className="btn btn--ghost btn--sm" onClick={() => add(p.quickVariant.id, 1, { productName: p.name, variantLabel: p.quickVariant.label, image: p.image, slug: p.slug })}>Add</button>
+          ) : (
+            <Link className="btn btn--ghost btn--sm" href={`/product/${p.slug}`} onClick={onPick}>View</Link>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export default function CartDrawer({ cod = false }) {
   const router = useRouter();
   const { open, setOpen, items, quote, quoting, quoteError, count } = useCart();
 
@@ -110,12 +140,15 @@ export default function CartDrawer() {
         </div>
         <div className="drawer__body">
           {items.length === 0 ? (
+            <>
             <div className="empty empty--card empty--bag">
               <span className="empty__icon" aria-hidden><ShoppingBag size={26} strokeWidth={1.4} /></span>
               <h3>Your bag is empty</h3>
               <p className="muted">Discover our perfumes, attars and bakhoor.</p>
               <Link className="btn" href="/products" onClick={() => setOpen(false)}>Shop the collection</Link>
             </div>
+            {open ? <EmptyBagPicks onPick={() => setOpen(false)} /> : null}
+            </>
           ) : (
             <>
               <FreeShipping quote={quote} />
@@ -129,7 +162,9 @@ export default function CartDrawer() {
             <div className="totals">
               <div className="totals__row"><span>Subtotal</span><span>{quote ? formatINR(quote.subtotal) : '—'}</span></div>
               {quote?.discount ? <div className="totals__row"><span>Discount</span><span>− {formatINR(quote.discount)}</span></div> : null}
-              <p className="muted small mb-0">Shipping and coupons are calculated at checkout.</p>
+              {quote ? <div className="totals__row"><span><Truck size={14} strokeWidth={1.5} aria-hidden /> Shipping</span><span>{quote.shippingCharge ? formatINR(quote.shippingCharge) : 'Free'}</span></div> : null}
+              {quote ? <div className="totals__row totals__row--total"><span>Total</span><span>{formatINR(quote.total)}</span></div> : null}
+              <p className="muted small mb-0">{cod ? <><Banknote size={14} strokeWidth={1.5} aria-hidden style={{ verticalAlign: '-2px' }} /> Cash on Delivery available · </> : null}Coupons can be added at checkout.</p>
             </div>
             <button className="btn btn--block" style={{ marginTop: 14 }} disabled={blocked} onClick={() => { setOpen(false); router.push('/checkout'); }}>
               {quoting ? <span className="spinner" aria-hidden /> : null} Checkout

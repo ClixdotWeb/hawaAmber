@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { LayoutDashboard, Package, Tags, ClipboardList, Boxes, Home, Ticket, Users, Mail, Settings, ExternalLink, LogOut, Menu, X } from 'lucide-react';
+import { LayoutDashboard, Package, Tags, ClipboardList, Boxes, Home, Ticket, Users, Mail, Star, Settings, ExternalLink, LogOut, Menu, X } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { AdminContext } from '@/components/admin/ui';
 
@@ -23,6 +23,7 @@ const GROUPS = [
   [
     ['/admin/homepage', 'Homepage', Home],
     ['/admin/messages', 'Messages', Mail, 'unread'],
+    ['/admin/reviews', 'Reviews', Star, 'reviews'],
     ['/admin/settings', 'Settings', Settings],
   ],
 ];

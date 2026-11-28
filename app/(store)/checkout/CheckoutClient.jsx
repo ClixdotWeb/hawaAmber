@@ -10,6 +10,8 @@ import { payWithRazorpay } from '@/lib/razorpay-client';
 import { formatINR, INDIAN_STATES } from '@/lib/format';
 import { CartLine } from '@/components/store/CartDrawer';
 import ProductImage from '@/components/store/ProductImage';
+import { PIN_KEY } from '@/components/store/PincodeCheck';
+import { ChevronDown, ShoppingBag } from 'lucide-react';
 
 const EMPTY = { customerName: '', email: '', phone: '', line1: '', line2: '', city: '', state: '', pincode: '', customerNote: '' };
 
@@ -47,6 +49,39 @@ export default function CheckoutClient({ methods }) {
   const [formError, setFormError] = useState('');
   const keyRef = useRef('');
   const prefilled = useRef(false);
+  const [pinInfo, setPinInfo] = useState({ status: 'idle' });
+  const autoFilled = useRef({ pin: '' }); // the last PIN code that was looked up
+
+  // PIN code checked on a product page → start with it
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(PIN_KEY) || 'null');
+      if (saved?.pincode) setForm((f) => (f.pincode ? f : { ...f, pincode: saved.pincode }));
+    } catch { /* ignore */ }
+  }, []);
+
+  // 6-digit PIN code → fill in city and state.
+  // The first PIN (e.g. from a saved address) only fills empty fields, so a saved city is kept;
+  // when the customer types a DIFFERENT PIN, city and state always change to match it (they can still edit after).
+  useEffect(() => {
+    const pin = form.pincode.trim();
+    if (!/^[1-9]\d{5}$/.test(pin)) { setPinInfo({ status: 'idle' }); return undefined; }
+    const ctrl = new AbortController();
+    setPinInfo({ status: 'loading' });
+    api(`/api/pincode/${pin}`, { signal: ctrl.signal }).then((r) => {
+      const changedPin = autoFilled.current.pin && autoFilled.current.pin !== pin;
+      setForm((f) => {
+        const next = { ...f };
+        if (r.city && (changedPin || !f.city.trim())) next.city = r.city;
+        if (r.state && (changedPin || !f.state)) next.state = r.state;
+        return next;
+      });
+      autoFilled.current = { pin };
+      setErrors((x) => ({ ...x, city: undefined, state: undefined, pincode: undefined }));
+      setPinInfo({ status: 'ok', text: [r.city, r.state].filter(Boolean).join(', ') });
+    }).catch((e) => { if (e.name !== 'AbortError') setPinInfo({ status: 'error', text: e.status === 404 ? 'We could not find this PIN code — please check it.' : '' }); });
+    return () => ctrl.abort();
+  }, [form.pincode]);
 
   // A new idempotency key whenever the bag or coupon changes; retries of the SAME bag reuse it.
   useEffect(() => { keyRef.current = newIdempotencyKey(); }, [items, couponCode]);
@@ -137,10 +172,29 @@ export default function CheckoutClient({ methods }) {
   return (
     <div className="container">
       <header className="page-head"><span className="eyebrow">Secure checkout</span><h1>Checkout</h1></header>
+      {/* phones: a compact summary at the top; the full summary and the Place order button sit below the form */}
+      <details className="co-mini">
+        <summary>
+          <span><ShoppingBag size={16} strokeWidth={1.5} aria-hidden /> Order summary ({items.reduce((n, i) => n + i.quantity, 0)})</span>
+          <span className="co-mini__total">{quote ? formatINR(quote.total) : '—'} <ChevronDown size={15} aria-hidden /></span>
+        </summary>
+        <div className="co-mini__body">
+          {items.map((it) => {
+            const l = byId[it.variantId];
+            return (
+              <div className="mini-line" key={it.variantId}>
+                <ProductImage src={l?.image || it.image} alt={l?.productName || it.productName} name={l?.productName || it.productName} sizes="56px" />
+                <div><div style={{ lineHeight: 1.25 }}>{l?.productName || it.productName}</div><div className="muted small">{l?.variantLabel || it.variantLabel} × {it.quantity}</div></div>
+                <div>{l ? formatINR(l.lineTotal) : ''}</div>
+              </div>
+            );
+          })}
+        </div>
+      </details>
       <form className="checkout" onSubmit={submit} noValidate>
         <div>
           <fieldset>
-            <legend>Contact</legend>
+            <legend><span className="co-step" aria-hidden>1</span>Contact</legend>
             <Field id="customerName" label="Full name" error={errors.customerName}><input {...inputProps('customerName', { autoComplete: 'name' })} /></Field>
             <div className="form-grid form-grid--2">
               <Field id="email" label="E-mail" error={errors.email}><input {...inputProps('email', { type: 'email', autoComplete: 'email' })} /></Field>
@@ -150,12 +204,17 @@ export default function CheckoutClient({ methods }) {
           </fieldset>
 
           <fieldset>
-            <legend>Shipping address</legend>
+            <legend><span className="co-step" aria-hidden>2</span>Shipping address</legend>
             <Field id="line1" label="House / flat, street" error={errors.line1}><input {...inputProps('line1', { autoComplete: 'address-line1' })} /></Field>
             <Field id="line2" label="Area, landmark (optional)"><input {...inputProps('line2', { autoComplete: 'address-line2' })} /></Field>
             <div className="form-grid form-grid--2">
+              <Field id="pincode" label="PIN code" error={errors.pincode}>
+                <input {...inputProps('pincode', { inputMode: 'numeric', maxLength: 6, autoComplete: 'postal-code', placeholder: 'City & state fill in automatically' })} />
+                {!errors.pincode && pinInfo.status === 'loading' ? <span className="small muted">Looking up…</span> : null}
+                {!errors.pincode && pinInfo.status === 'ok' ? <span className="small" style={{ color: 'var(--success)' }}>✓ {pinInfo.text}</span> : null}
+                {!errors.pincode && pinInfo.status === 'error' && pinInfo.text ? <span className="small field-error">{pinInfo.text}</span> : null}
+              </Field>
               <Field id="city" label="City" error={errors.city}><input {...inputProps('city', { autoComplete: 'address-level2' })} /></Field>
-              <Field id="pincode" label="PIN code" error={errors.pincode}><input {...inputProps('pincode', { inputMode: 'numeric', maxLength: 6, autoComplete: 'postal-code' })} /></Field>
             </div>
             <Field id="state" label="State" error={errors.state}>
               <select {...inputProps('state', { autoComplete: 'address-level1' })} className="select">
@@ -167,7 +226,7 @@ export default function CheckoutClient({ methods }) {
           </fieldset>
 
           <fieldset>
-            <legend>Payment</legend>
+            <legend><span className="co-step" aria-hidden>3</span>Payment</legend>
             {noMethod ? <div className="notice notice--error">Checkout is temporarily unavailable. Please contact us to place your order.</div> : null}
             {methods.online ? (
               <label className="pay-opt">

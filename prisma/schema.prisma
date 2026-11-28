@@ -24,6 +24,7 @@ model User {
   resetPasswordExpires DateTime?
   orders               Order[]
   addresses            Address[]
+  reviews              Review[]
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
 
@@ -91,6 +92,7 @@ model Product {
   variants         ProductVariant[]
   images           ProductImage[]
   orderItems       OrderItem[]
+  reviews          Review[]
   createdAt        DateTime         @default(now())
   updatedAt        DateTime         @updatedAt
 
@@ -239,6 +241,28 @@ model Coupon {
   isActive    Boolean   @default(true)
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
+}
+
+// ── Reviews ──────────────────────────────────────────────────────────────────
+
+model Review {
+  id        String   @id @default(cuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  name      String
+  rating    Int // 1–5
+  title     String   @default("")
+  body      String   @default("")
+  verified  Boolean  @default(false) // the reviewer bought this product
+  status    String   @default("PENDING") // PENDING | APPROVED | HIDDEN
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([productId, userId])
+  @@index([productId, status])
+  @@index([status, createdAt])
 }
 
 // ── Content & settings ───────────────────────────────────────────────────────

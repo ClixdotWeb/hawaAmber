@@ -1,7 +1,7 @@
 import { getSetting } from '@/lib/settings';
 import ContactForm from './ContactForm';
 
-export const metadata = { title: 'Contact' };
+export const metadata = { title: 'Contact', alternates: { canonical: '/contact' } };
 
 export default async function ContactPage() {
   const store = await getSetting('store');

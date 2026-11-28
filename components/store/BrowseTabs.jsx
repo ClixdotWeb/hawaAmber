@@ -13,7 +13,7 @@ export default function BrowseTabs({ products, limit = 8 }) {
   const types = useMemo(() => Object.keys(PRODUCT_TYPES).filter((t) => products.some((p) => p.productType === t)), [products]);
   const [tab, setTab] = useState('');
   const list = (tab ? products.filter((p) => p.productType === tab) : products).slice(0, limit);
-  const viewAll = tab ? `/products?category=${{ PERFUME: 'perfume', BODY_LOTION: 'body-lotion', BAKHOOR: 'bakhoor', BAKHOOR_BURNER: 'bakhoor-burner' }[tab] || ''}` : '/products';
+  const viewAll = tab ? `/products?category=${{ PERFUME: 'perfume', BODY_LOTION: 'body-lotion', BAKHOOR: 'bakhoor', BAKHOOR_BURNER: 'bakhoor-burner', GIFT: 'gift', COMBO: 'combo' }[tab] || ''}` : '/products';
   return (
     <>
       {types.length > 1 ? (

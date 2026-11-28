@@ -66,6 +66,8 @@ export default function SettingsAdmin() {
           {field('shipping', 'flatRate', 'Shipping charge (₹ per order)', { numeric: true, span: 'span-4', hint: '0 = free shipping on every order.' })}
           {field('shipping', 'freeShippingThreshold', 'Free shipping from (₹)', { numeric: true, span: 'span-4', hint: '0 = no free-shipping threshold.' })}
           {field('shipping', 'note', 'Shipping note', { span: 'span-4', placeholder: 'e.g. Delivered in 3–7 working days' })}
+          {field('shipping', 'deliveryDaysMin', 'Delivery takes at least (days)', { numeric: true, span: 'span-4', hint: 'Used for the “get it by” date on product pages.' })}
+          {field('shipping', 'deliveryDaysMax', 'Delivery takes at most (days)', { numeric: true, span: 'span-4', hint: '0 = don’t show a delivery date.' })}
         </div>
       </Panel>
 

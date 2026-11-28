@@ -10,8 +10,9 @@ const PAGES = {
 };
 
 export async function generateMetadata({ params }) {
-  const t = PAGES[(await params).slug];
-  return t ? { title: t } : {};
+  const slug = (await params).slug;
+  const t = PAGES[slug];
+  return t ? { title: t, alternates: { canonical: `/policies/${slug}` } } : {};
 }
 
 export default async function PolicyPage({ params }) {

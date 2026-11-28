@@ -3,15 +3,24 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Search, ShoppingBag, User, Heart, Menu, X, ChevronDown, ArrowRight, ArrowUpRight, LayoutGrid } from 'lucide-react';
+import { Search, ShoppingBag, User, Heart, Menu, X, ChevronDown, ArrowRight, ArrowUpRight, LayoutGrid, Clock, TrendingUp, Sparkles } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
 import { useWishlist } from '@/context/WishlistContext';
 import { api } from '@/lib/api-client';
 import { formatINR, GENDERS } from '@/lib/format';
 import ProductImage from './ProductImage';
+import { getRecent } from '@/lib/recent';
+import FinderPromo from './FinderPromo';
+
+const POPULAR = ['Oud', 'Attar', 'Bakhoor', 'Musk', 'Rose', 'Amber', 'Car perfume', 'Gift'];
+const SEARCH_KEY = 'ha_searches_v1';
+const getSearches = () => { try { const x = JSON.parse(localStorage.getItem(SEARCH_KEY) || '[]'); return Array.isArray(x) ? x.slice(0, 5) : []; } catch { return []; } };
+const saveSearch = (term) => { try { localStorage.setItem(SEARCH_KEY, JSON.stringify([term, ...getSearches().filter((x) => x.toLowerCase() !== term.toLowerCase())].slice(0, 5))); } catch { /* ignore */ } };
 
 const MAIN = ['perfume', 'attar', 'body-lotion', 'bakhoor'];
+// after "Burners" in the top navigation and the phone menu (only when the category exists and is visible)
+const EXTRA = ['gift', 'combo'];
 
 function useLockBody(locked) {
   useEffect(() => {
@@ -22,14 +31,23 @@ function useLockBody(locked) {
   }, [locked]);
 }
 
-function SearchPanel({ onClose }) {
+function SearchPanel({ onClose, categories = [] }) {
   const router = useRouter();
   const [q, setQ] = useState('');
   const [hits, setHits] = useState(null);
   const [loading, setLoading] = useState(false);
   const inputRef = useRef(null);
 
+  const [recentSearches, setRecentSearches] = useState([]);
+  const [recentItems, setRecentItems] = useState([]);
   useEffect(() => { inputRef.current?.focus(); }, []);
+  // before typing: recent searches, recently viewed products, popular searches and categories
+  useEffect(() => {
+    setRecentSearches(getSearches());
+    const ids = getRecent().slice(0, 4);
+    if (ids.length) api(`/api/products?ids=${ids.join(',')}`).then((d) => setRecentItems(d.items || [])).catch(() => {});
+  }, []);
+  const go = (term) => { saveSearch(term); onClose(); router.push(`/products?q=${encodeURIComponent(term)}`); };
   useEffect(() => {
     const term = q.trim();
     if (term.length < 2) { setHits(null); return undefined; }
@@ -51,8 +69,7 @@ function SearchPanel({ onClose }) {
   const submit = (e) => {
     e.preventDefault();
     if (!q.trim()) return;
-    onClose();
-    router.push(`/products?q=${encodeURIComponent(q.trim())}`);
+    go(q.trim());
   };
 
   return (
@@ -66,10 +83,54 @@ function SearchPanel({ onClose }) {
             <input id="site-search" ref={inputRef} className="search-panel__input" placeholder="Search perfumes, attar, bakhoor…" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && onClose()} autoComplete="off" />
             <button type="button" className="icon-btn" onClick={onClose} aria-label="Close search"><X size={22} strokeWidth={1.3} /></button>
           </form>
+          {q.trim().length < 2 ? (
+            <div className="search-start">
+              <FinderPromo onClick={onClose} />
+              {recentSearches.length ? (
+                <div className="search-start__group">
+                  <div className="search-start__title"><Clock size={14} aria-hidden /> Recent searches</div>
+                  <div className="chips">{recentSearches.map((t) => <button key={t} type="button" className="chip" onClick={() => go(t)}>{t}</button>)}</div>
+                </div>
+              ) : null}
+              <div className="search-start__group">
+                <div className="search-start__title"><TrendingUp size={14} aria-hidden /> Popular</div>
+                <div className="chips">{POPULAR.map((t) => <button key={t} type="button" className="chip" onClick={() => go(t)}>{t}</button>)}</div>
+              </div>
+              {categories.length ? (
+                <div className="search-start__group">
+                  <div className="search-start__title"><LayoutGrid size={14} aria-hidden /> Categories</div>
+                  <div className="chips">
+                    {categories.filter((c) => c.kind !== 'family').map((c) => <Link key={c.slug} className="chip" href={`/products?category=${c.slug}`} onClick={onClose}>{c.name}</Link>)}
+                  </div>
+                </div>
+              ) : null}
+              {recentItems.length ? (
+                <div className="search-start__group">
+                  <div className="search-start__title"><Clock size={14} aria-hidden /> Recently viewed</div>
+                  <div className="search-results">
+                    {recentItems.map((p) => (
+                      <Link key={p.id} href={`/product/${p.slug}`} className="search-hit" onClick={() => { saveSearch(q.trim()); onClose(); }}>
+                        <ProductImage src={p.image} alt={p.alt} name="" sizes="52px" />
+                        <span><span className="search-hit__name">{p.name}</span><span className="muted small" style={{ display: 'block' }}>{p.typeLabel}</span></span>
+                        <span className="small">{p.fromPrice !== null ? `${p.singlePrice ? '' : 'From '}${formatINR(p.fromPrice)}` : ''}</span>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
           {q.trim().length >= 2 ? (
             <div className="search-results">
               {loading && !hits ? <p className="muted small">Searching…</p> : null}
-              {hits && hits.items.length === 0 ? <p className="muted">No products match “{q.trim()}”.</p> : null}
+              {hits && hits.items.length === 0 ? (
+                // nothing matched: never a dead end — popular searches + the finder
+                <div className="search-none">
+                  <p className="muted" style={{ margin: 0 }}>No products match “{q.trim()}”. Try one of these:</p>
+                  <div className="chips">{POPULAR.map((t) => <button key={t} type="button" className="chip" onClick={() => go(t)}>{t}</button>)}</div>
+                  <FinderPromo onClick={onClose} />
+                </div>
+              ) : null}
               {hits?.items.map((p) => (
                 <Link key={p.id} href={`/product/${p.slug}`} className="search-hit" onClick={onClose}>
                   <ProductImage src={p.image} alt={p.alt} name="" sizes="52px" />
@@ -96,9 +157,17 @@ function SearchPanel({ onClose }) {
 export default function Header({ categories, storeName }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { count, setOpen: openCart } = useCart();
-  const { user } = useAuth();
-  const { ids: wish } = useWishlist();
+  const { count: liveCount, setOpen: openCart } = useCart();
+  const { user: liveUser } = useAuth();
+  const { ids: liveWish } = useWishlist();
+  // The header sits in a Suspense boundary, so it can hydrate after the bag / wishlist / session have already loaded
+  // from the browser. Render the server values (empty) until this component has hydrated, else React reports a
+  // hydration mismatch and re-renders the whole header.
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => { setHydrated(true); }, []);
+  const count = hydrated ? liveCount : 0;
+  const user = hydrated ? liveUser : null;
+  const wish = hydrated ? liveWish : [];
   const [menu, setMenu] = useState(false);
   const [search, setSearch] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -125,8 +194,10 @@ export default function Header({ categories, storeName }) {
       e.preventDefault();
       setSearch(true);
     };
+    const onOpen = () => setSearch(true); // from the phone tab bar
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('hawa:search', onOpen);
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('hawa:search', onOpen); };
   }, []);
 
   const bySlug = Object.fromEntries(categories.map((c) => [c.slug, c]));
@@ -147,6 +218,7 @@ export default function Header({ categories, storeName }) {
   const navLinks = [
     ...main.map((c) => ({ href: `/products?category=${c.slug}`, label: c.name, active: activeCat === c.slug })),
     ...(bySlug['bakhoor-burner'] ? [{ href: '/products?category=bakhoor-burner', label: 'Burners', active: activeCat === 'bakhoor-burner' }] : []),
+    ...EXTRA.map((s) => bySlug[s]).filter(Boolean).map((c) => ({ href: `/products?category=${c.slug}`, label: c.name, active: activeCat === c.slug })),
   ];
 
   return (
@@ -224,6 +296,7 @@ export default function Header({ categories, storeName }) {
             <div className="hdr__links hdr__links--end">
               <Link className="hdr__link" href="/products?sort=newest" aria-current={sort === 'newest' ? 'page' : undefined}>New Arrivals</Link>
               <Link className="hdr__link" href="/products?sort=bestsellers" aria-current={sort === 'bestsellers' ? 'page' : undefined}>Best Sellers <span className="hdr__hot">Hot</span></Link>
+              <Link className="hdr__link" href="/finder" aria-current={pathname === '/finder' ? 'page' : undefined}>Find your scent</Link>
               <Link className="hdr__link" href="/track" aria-current={pathname === '/track' ? 'page' : undefined}>Track order</Link>
             </div>
           </nav>
@@ -242,7 +315,7 @@ export default function Header({ categories, storeName }) {
               <ul className="mnav">
                 <li><Link href="/">Home <ArrowRight size={16} /></Link></li>
                 <li><Link href="/products">Shop all <ArrowRight size={16} /></Link></li>
-                {main.map((c) => <li key={c.slug}><Link href={`/products?category=${c.slug}`}>{c.name} <ArrowRight size={16} /></Link></li>)}
+                {navLinks.map((l) => <li key={l.href}><Link href={l.href}>{l.label} <ArrowRight size={16} /></Link></li>)}
                 <li>
                   <details>
                     <summary>Categories <ChevronDown size={16} /></summary>
@@ -255,6 +328,8 @@ export default function Header({ categories, storeName }) {
                   </details>
                 </li>
                 <li><Link href={accountHref}>{user ? 'My account' : 'Sign in'} <ArrowRight size={16} /></Link></li>
+                <li><Link href="/finder">Find your fragrance <ArrowRight size={16} /></Link></li>
+                <li><Link href="/wishlist">Wishlist <ArrowRight size={16} /></Link></li>
                 <li><Link href="/track">Track order <ArrowRight size={16} /></Link></li>
               </ul>
             </div>
@@ -262,7 +337,7 @@ export default function Header({ categories, storeName }) {
         </>
       ) : null}
 
-      {search ? <SearchPanel onClose={() => setSearch(false)} /> : null}
+      {search ? <SearchPanel categories={categories} onClose={() => setSearch(false)} /> : null}
     </>
   );
 }

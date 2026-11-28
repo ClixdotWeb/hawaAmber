@@ -7,6 +7,29 @@ import { api } from '@/lib/api-client';
 import { formatINR, formatDateTime, ORDER_STATUS, PAYMENT_STATUS, PAYMENT_METHOD, ORDER_TRANSITIONS, PAYMENT_TRANSITIONS } from '@/lib/format';
 import { PageHead, StatusPill, PayPill, Notice } from '@/components/admin/ui';
 import ProductImage from '@/components/store/ProductImage';
+import { WhatsAppIcon } from '@/components/store/WhatsAppFab';
+import { waLink, customerWhatsApp } from '@/lib/whatsapp';
+
+// Ready-made WhatsApp message for the order's current status (opens WhatsApp with the text filled in — you press send)
+function whatsappUpdate(o) {
+  const first = String(o.customerName || '').trim().split(/\s+/)[0] || 'there';
+  const link = `${window.location.origin}/track`;
+  const lines = {
+    PENDING: `we have received your order ${o.orderNumber} (${formatINR(o.total)}). We will confirm it shortly.`,
+    CONFIRMED: `your order ${o.orderNumber} is confirmed and is being prepared.`,
+    PROCESSING: `your order ${o.orderNumber} is being packed.`,
+    SHIPPED: `your order ${o.orderNumber} has been shipped${o.courierName ? ` via ${o.courierName}` : ''}${o.trackingNumber ? ` (tracking no. ${o.trackingNumber})` : ''}.${o.trackingUrl ? ` Track it here: ${o.trackingUrl}` : ''}`,
+    DELIVERED: `your order ${o.orderNumber} has been delivered. We hope you love it! We'd be grateful for a quick review on our website.`,
+    CANCELLED: `your order ${o.orderNumber} has been cancelled.${o.paymentStatus === 'REFUND_PENDING' ? ' Your refund is on its way.' : ''}`,
+    PENDING_PAYMENT: `your order ${o.orderNumber} is waiting for payment. You can complete it from the order page.`,
+    PAYMENT_REVIEW: `we are checking the payment for your order ${o.orderNumber} and will update you shortly.`,
+  };
+  return `Hi ${first}, ${lines[o.status] || `here is an update on your order ${o.orderNumber}.`}
+
+Track your order (order no. ${o.orderNumber} + your mobile number): ${link}
+
+— HAWA AMBER`;
+}
 
 const ACTION_LABEL = { CONFIRMED: 'Confirm order', PROCESSING: 'Mark processing', SHIPPED: 'Mark shipped', DELIVERED: 'Mark delivered', CANCELLED: 'Cancel order' };
 
@@ -139,6 +162,12 @@ export default function AdminOrderDetail() {
             <div>{o.customerName}</div>
             <div><a className="link" style={{ textTransform: 'none', letterSpacing: 0 }} href={`mailto:${o.email}`}>{o.email}</a></div>
             <div><a href={`tel:${o.phone}`}>{o.phone}</a></div>
+            {o.phone ? (
+              <a className="btn btn--ghost btn--sm" style={{ marginTop: 10, gap: 6 }} href={waLink(customerWhatsApp(o.phone))} target="_blank" rel="noopener noreferrer"
+                onClick={(e) => { e.currentTarget.href = waLink(customerWhatsApp(o.phone), whatsappUpdate(o)); }}>
+                <WhatsAppIcon size={15} /> Send “{ORDER_STATUS[o.status]}” update on WhatsApp
+              </a>
+            ) : null}
             <div className="hint" style={{ marginTop: 6 }}>{o.user ? 'Registered customer' : 'Guest checkout'}</div>
             {o.customerNote ? <div className="notice" style={{ marginTop: 10 }}><strong>Customer note:</strong> {o.customerNote}</div> : null}
           </section>

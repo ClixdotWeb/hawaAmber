@@ -2,19 +2,27 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import { SearchX } from 'lucide-react';
 import ProductCard from '@/components/store/ProductCard';
+import FinderPromo from '@/components/store/FinderPromo';
 import { SortSelect, ActiveChips, MobileFilters } from '@/components/store/ShopFilters';
 import { listProducts, parseFilters, getVisibleCategories } from '@/lib/catalog';
 import { GENDERS, PRODUCT_TYPES, VARIANT_TYPES, formatINR } from '@/lib/format';
 
 export async function generateMetadata({ searchParams }) {
   const f = parseFilters(await searchParams);
-  if (f.q) return { title: `Search: ${f.q}` };
+  // search results and sorted / filtered / paged views are not separate pages for search engines
+  if (f.q) return { title: `Search: ${f.q}`, robots: { index: false, follow: true } };
   if (f.category) {
     const cats = await getVisibleCategories();
     const c = cats.find((x) => x.slug === f.category);
-    if (c) return { title: c.name, description: c.description || undefined };
+    if (c) {
+      return {
+        title: c.name,
+        description: c.description || `Shop ${c.name} from HAWA AMBER — perfumes, attar, body lotions, bakhoor and burners, delivered across India.`,
+        alternates: { canonical: `/products?category=${c.slug}` },
+      };
+    }
   }
-  return { title: 'Shop' };
+  return { title: 'Shop', alternates: { canonical: '/products' } };
 }
 
 export default async function ProductsPage({ searchParams }) {
@@ -63,6 +71,8 @@ export default async function ProductsPage({ searchParams }) {
       <div className="shop">
         <section aria-label="Products">
           <Suspense><ActiveChips chips={chips} /></Suspense>
+          {/* first page of the shop / a category: offer the finder before the grid */}
+          {items.length && page === 1 && !f.q ? <FinderPromo /> : null}
           {items.length ? (
             <div className="grid grid--products">
               {items.map((p, n) => <ProductCard key={p.id} product={p} priority={n < 4} sizes="(max-width: 760px) 50vw, (max-width: 1100px) 33vw, 25vw" />)}
@@ -70,8 +80,22 @@ export default async function ProductsPage({ searchParams }) {
           ) : (
             <div className="empty empty--card">
               <span className="empty__icon" aria-hidden><SearchX size={26} strokeWidth={1.4} /></span>
-              <h2>No products found</h2>
-              <p className="muted">Try removing a filter or searching for something else.</p>
+              {/* a category with nothing in it yet (e.g. a new Gift / Combo line) is "coming soon", not a failed filter */}
+              {category && chips.length <= 1 ? (
+                <>
+                  <h2>Coming soon</h2>
+                  <p className="muted">New {category.name.toLowerCase()} pieces are on their way. Explore the rest of the collection meanwhile.</p>
+                </>
+              ) : (
+                <>
+                  <h2>No products found</h2>
+                  <p className="muted">Try removing a filter or searching for something else.</p>
+                  <div className="chips" style={{ justifyContent: 'center', marginBottom: 16 }}>
+                    {['Oud', 'Attar', 'Bakhoor', 'Musk', 'Rose', 'Amber'].map((t) => <Link key={t} className="chip" href={`/products?q=${encodeURIComponent(t)}`}>{t}</Link>)}
+                    <Link className="chip chip--accent" href="/finder">Find your fragrance</Link>
+                  </div>
+                </>
+              )}
               <Link className="btn" href="/products">View all products</Link>
             </div>
           )}

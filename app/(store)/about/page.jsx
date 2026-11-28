@@ -2,7 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { getSettings } from '@/lib/settings';
 
-export const metadata = { title: 'About' };
+export const metadata = { title: 'About', alternates: { canonical: '/about' } };
 
 export default async function AboutPage() {
   const { homepage, store } = await getSettings(['homepage', 'store']);

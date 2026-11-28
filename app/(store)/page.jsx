@@ -8,8 +8,10 @@ import BrowseTabs from '@/components/store/BrowseTabs';
 import { getSettings } from '@/lib/settings';
 import { getActiveBanners, getProductCards, getVisibleCategories } from '@/lib/catalog';
 import { prisma } from '@/lib/prisma';
-import { GENDERS, formatINR } from '@/lib/format';
 
+export const metadata = { alternates: { canonical: '/' } };
+import { GENDERS, formatINR } from '@/lib/format';
+import RecentlyViewed from '@/components/store/RecentlyViewed';
 const CARD_SIZES = '(max-width: 760px) 50vw, (max-width: 1100px) 33vw, 25vw';
 
 export default async function HomePage() {
@@ -32,7 +34,6 @@ export default async function HomePage() {
   const promo = promos[0];
   const arrival = newest[0];
   const story = hp.story;
-  const year = new Date().getFullYear();
 
   const fallbackHero = {
     eyebrow: 'HAWA AMBER',
@@ -91,20 +92,21 @@ export default async function HomePage() {
             {arrival ? (
               <Link href={`/product/${arrival.slug}`} className="fw__thumb" aria-label={`Just arrived — ${arrival.name}`}>
                 <span className="fw__thumb-img"><ProductImage src={arrival.image} alt="" name={arrival.name} sizes="260px" /></span>
-                <span className="fw__thumb-label"><span>{year}</span><span>New arrival · {arrival.typeLabel}</span></span>
+                <span className="fw__thumb-label">
+                  <span className="fw__thumb-tag">Just arrived</span>
+                  <span className="fw__thumb-name">{arrival.name}</span>
+                  <span className="fw__thumb-price">{arrival.fromPrice !== null ? `${arrival.singlePrice ? '' : 'from '}${formatINR(arrival.fromPrice)}` : arrival.typeLabel}</span>
+                </span>
+                <span className="fw__thumb-go" aria-hidden><ArrowUpRight size={16} strokeWidth={1.8} /></span>
               </Link>
             ) : null}
 
             <div className="fw__text">
-              <p>Perfumes, attar, body lotions, bakhoor and burners — {productCount} products, all in one place. Choose your size and add it to your bag.</p>
-              {arrival ? (
-                <>
-                  <Link href={`/product/${arrival.slug}`} className="fw__btn">
-                    <span>Just arrived — {arrival.name}</span>
-                    <span className="fw__btn-line" aria-hidden />
-                  </Link>
-                </>
-              ) : null}
+              <p>Perfumes, attar, body lotions, bakhoor and burners — {productCount} products in one place.</p>
+              <Link href="/products" className="fw__btn">
+                <span>Shop all</span>
+                <span className="fw__btn-go" aria-hidden><ArrowUpRight size={16} strokeWidth={1.8} /></span>
+              </Link>
             </div>
           </div>
         </div>
@@ -139,6 +141,8 @@ export default async function HomePage() {
           </div>
         </section>
       ) : null}
+
+      <div className="container"><RecentlyViewed /></div>
 
       {sec.gender && Object.keys(genders).length ? (
         <section className="section" style={{ paddingTop: 0 }}>
