@@ -4235,7 +4235,9 @@ body:has(.lux) .toast--error {
 .lux .fw__thumb-go { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 1px solid #e0c9a6; color: #2d2a26; transition: transform 0.25s var(--ease), background 0.2s; }
 .lux .fw__thumb:hover .fw__thumb-go { transform: rotate(45deg); background: #ecdcc6; }
 @media (max-width: 960px) {
-  .lux .fw { padding: 14px 14px 18px; }
+  .lux .fw { padding: 14px 14px 18px; overflow-x: clip; }
+  /* the desktop min-height + the 4:3 ratio made the photo ~450px wide and pushed the whole page sideways on phones */
+  .lux .fw__photo { min-height: 0; width: 100%; max-width: 100%; }
   .lux .fw__title { padding: 10px 6px 0; }
   .lux .fw__text { padding: 0 6px; }
   .lux .fw__thumb { grid-template-columns: 72px 1fr auto; }
