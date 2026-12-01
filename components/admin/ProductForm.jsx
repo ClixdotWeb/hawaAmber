@@ -17,7 +17,7 @@ const PRESETS = {
 // SKU, ml and size type are not asked for: the SKU and ml come from the server, the type from the size's name
 const TYPE_FOR = { PERFUME: 'SPRAY', BODY_LOTION: 'LOTION' };
 const typeOf = (label, productType) => (/attar/i.test(label) ? 'ATTAR' : /car perfume/i.test(label) ? 'CAR_PERFUME' : TYPE_FOR[productType] || 'STANDARD');
-const SHOWN_ON = { SPRAY: 'Perfumes page', ATTAR: 'Attar page', CAR_PERFUME: 'Car Perfume page', LOTION: 'Body Lotion page' };
+const SHOWN_ON = { SPRAY: 'Perfumes', ATTAR: 'Attar', CAR_PERFUME: 'Car Perfume', LOTION: 'Body Lotion' };
 const blankVariant = (productType) => ({ key: Math.random().toString(36).slice(2), label: '', type: TYPE_FOR[productType] || 'STANDARD', sizeMl: '', sku: '', price: '', compareAtPrice: '', stock: 0, isActive: true });
 
 const EMPTY = {
@@ -185,18 +185,18 @@ export default function ProductForm({ productId }) {
         {p.variants.length ? (
           <div className="tbl-wrap">
             <table className="tbl var-table">
-              <thead><tr><th>Size</th><th className="num">Price ₹</th><th className="num">Original ₹</th><th className="num">Stock</th><th>Active</th><th className="actions"><span className="sr-only">Actions</span></th></tr></thead>
+              <thead><tr><th>Size</th><th className="col-page">Shown on</th><th className="num col-num">Price ₹</th><th className="num col-num">Original ₹</th><th className="num col-num">Stock</th><th className="center col-on">Active</th><th className="actions col-act"><span className="sr-only">Actions</span></th></tr></thead>
               <tbody>
                 {p.variants.map((v, i) => (
                   <tr key={v.key}>
                     <td>
                       <input className="input" value={v.label} onChange={(e) => setLabel(i, e.target.value)} placeholder="e.g. 50 ml, 6 ml Attar, Pack of 4" aria-label="Size" required />
-                      {SHOWN_ON[v.type] ? <span className="hint">{SHOWN_ON[v.type]}</span> : null}
                     </td>
+                    <td className="var-table__page">{SHOWN_ON[v.type] || PRODUCT_TYPES[p.productType]}</td>
                     <td><input className="input stock-input" inputMode="numeric" value={v.price} onChange={(e) => setVar(i, 'price', e.target.value.replace(/\D/g, ''))} aria-label="Price" required /></td>
                     <td><input className="input stock-input" inputMode="numeric" value={v.compareAtPrice} onChange={(e) => setVar(i, 'compareAtPrice', e.target.value.replace(/\D/g, ''))} placeholder="—" aria-label="Original price (optional)" /></td>
                     <td><input className={`input stock-input${v.originalStock !== undefined && Number(v.stock) !== v.originalStock ? ' is-dirty' : ''}`} inputMode="numeric" value={v.stock} onChange={(e) => setVar(i, 'stock', e.target.value.replace(/\D/g, ''))} aria-label="Stock" /></td>
-                    <td><Switch checked={v.isActive} onChange={(val) => setVar(i, 'isActive', val)} /></td>
+                    <td className="center"><Switch checked={v.isActive} onChange={(val) => setVar(i, 'isActive', val)} /></td>
                     <td className="actions">
                       <button type="button" className="icon-btn" onClick={() => moveVar(i, -1)} disabled={i === 0} aria-label="Move up"><ArrowUp size={14} /></button>
                       <button type="button" className="icon-btn" onClick={() => moveVar(i, 1)} disabled={i === p.variants.length - 1} aria-label="Move down"><ArrowDown size={14} /></button>

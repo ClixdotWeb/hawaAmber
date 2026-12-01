@@ -379,9 +379,18 @@ a.kpi--dark:hover { border-color: var(--a-text); }
   display: flex; justify-content: flex-end; align-items: center; gap: 8px; flex-wrap: wrap;
 }
 .sticky-actions__note { margin-right: auto; color: var(--a-muted); font-size: 0.8125rem; }
-.var-table { min-width: 640px; }
-.var-table td { padding: 8px 6px; }
-.var-table td:first-child { padding-left: 12px; }
+/* fixed columns: every heading lines up with the fields below it; the Size column takes the remaining width */
+.var-table { min-width: 820px; table-layout: fixed; }
+.var-table th, .var-table td { padding-left: 6px; padding-right: 6px; }
+.var-table td { padding-top: 8px; padding-bottom: 8px; }
+.var-table th:first-child, .var-table td:first-child { padding-left: 12px; }
+.var-table th:first-child { padding-left: 24px; }
+.var-table .col-page { width: 124px; padding-left: 14px; }
+.var-table .var-table__page { padding-left: 14px; color: var(--a-muted); white-space: nowrap; }
+.var-table .col-num { width: 124px; padding-right: 19px; }
+.var-table .col-on { width: 84px; }
+.var-table .col-act { width: 148px; }
+.var-table .stock-input { width: 100% !important; }
 .var-table .input, .var-table .select { height: 38px; padding: 0 12px; }
 .var-table .select { min-width: 140px; padding-right: 30px; background-position: right 12px center; }
 .var-table td:first-child .input { min-width: 130px; }
