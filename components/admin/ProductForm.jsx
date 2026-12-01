@@ -5,16 +5,19 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Plus, Trash2, ArrowUp, ArrowDown, ExternalLink } from 'lucide-react';
 import { api } from '@/lib/api-client';
-import { PRODUCT_TYPES, VARIANT_TYPES, GENDERS } from '@/lib/format';
+import { PRODUCT_TYPES, GENDERS } from '@/lib/format';
 import { GalleryField, Switch, Notice } from './ui';
 
 const PRESETS = {
-  PERFUME: [['100 ml', 'SPRAY', 100], ['50 ml', 'SPRAY', 50], ['30 ml', 'SPRAY', 30], ['20 ml', 'SPRAY', 20], ['12 ml Attar', 'ATTAR', 12], ['6 ml Attar', 'ATTAR', 6], ['12 ml Car Perfume', 'CAR_PERFUME', 12]],
-  BODY_LOTION: [['12 ml', 'LOTION', 12], ['6 ml', 'LOTION', 6], ['3 ml', 'LOTION', 3]],
-  STANDARD: [['Standard', 'STANDARD', '']],
+  PERFUME: ['100 ml', '50 ml', '30 ml', '20 ml'],
+  ATTAR: ['12 ml Attar', '6 ml Attar'],
+  CAR: ['12 ml Car Perfume'],
+  BODY_LOTION: ['12 ml', '6 ml', '3 ml'],
 };
-// type of a size added by hand; the server also reads it from the label ("6 ml Attar")
+// SKU, ml and size type are not asked for: the SKU and ml come from the server, the type from the size's name
 const TYPE_FOR = { PERFUME: 'SPRAY', BODY_LOTION: 'LOTION' };
+const typeOf = (label, productType) => (/attar/i.test(label) ? 'ATTAR' : /car perfume/i.test(label) ? 'CAR_PERFUME' : TYPE_FOR[productType] || 'STANDARD');
+const SHOWN_ON = { SPRAY: 'Perfumes page', ATTAR: 'Attar page', CAR_PERFUME: 'Car Perfume page', LOTION: 'Body Lotion page' };
 const blankVariant = (productType) => ({ key: Math.random().toString(36).slice(2), label: '', type: TYPE_FOR[productType] || 'STANDARD', sizeMl: '', sku: '', price: '', compareAtPrice: '', stock: 0, isActive: true });
 
 const EMPTY = {
@@ -46,6 +49,9 @@ export default function ProductForm({ productId }) {
 
   if (!p) return msg ? <Notice msg={msg} /> : <p className="muted">Loading product…</p>;
 
+  // changing the product type also changes the type of the sizes not saved yet
+  const setProductType = (e) => { const productType = e.target.value; setP((x) => ({ ...x, productType, variants: x.variants.map((v) => (v.id ? v : { ...v, type: typeOf(v.label, productType) })) })); };
+  const setLabel = (i, label) => setP((x) => ({ ...x, variants: x.variants.map((row, n) => (n === i ? { ...row, label, type: typeOf(label, x.productType), sizeMl: '' } : row)) }));
   const set = (k) => (e) => {
     const v = e && e.target ? e.target.value : e;
     setP((x) => {
@@ -58,7 +64,7 @@ export default function ProductForm({ productId }) {
   const moveVar = (i, d) => setP((x) => { const vs = [...x.variants]; [vs[i], vs[i + d]] = [vs[i + d], vs[i]]; return { ...x, variants: vs }; });
   const addPreset = (preset) => setP((x) => {
     const have = new Set(x.variants.map((v) => v.label.toLowerCase()));
-    const add = PRESETS[preset].filter(([l]) => !have.has(l.toLowerCase())).map(([label, type, sizeMl]) => ({ ...blankVariant(), label, type, sizeMl }));
+    const add = PRESETS[preset].filter((l) => !have.has(l.toLowerCase())).map((label) => ({ ...blankVariant(), label, type: typeOf(label, x.productType) }));
     return { ...x, variants: [...x.variants, ...add] };
   });
   const toggleCat = (id) => setP((x) => ({ ...x, categoryIds: x.categoryIds.includes(id) ? x.categoryIds.filter((c) => c !== id) : [...x.categoryIds, id] }));
@@ -107,7 +113,7 @@ export default function ProductForm({ productId }) {
             <div className="grid-form">
               <div className="field span-8"><label htmlFor="pname">Product name</label><input id="pname" className="input" value={p.name} onChange={set('name')} required /></div>
               <div className="field span-4"><label htmlFor="ptype">Product type</label>
-                <select id="ptype" className="select" value={p.productType} onChange={set('productType')}>{Object.entries(PRODUCT_TYPES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+                <select id="ptype" className="select" value={p.productType} onChange={setProductType}>{Object.entries(PRODUCT_TYPES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
               </div>
               <div className="field span-12"><label htmlFor="pslug">URL</label>
                 <div className="input-group"><span className="input-group__addon">/product/</span><input id="pslug" className="input" value={p.slug} onChange={(e) => { setSlugTouched(true); set('slug')(e); }} /></div>
@@ -165,22 +171,28 @@ export default function ProductForm({ productId }) {
         <div className="panel__title">
           <h2>Sizes, prices &amp; stock</h2>
           <div className="row">
-            <button type="button" className="btn btn--ghost btn--sm" onClick={() => addPreset('PERFUME')}>+ Perfume sizes</button>
-            <button type="button" className="btn btn--ghost btn--sm" onClick={() => addPreset('BODY_LOTION')}>+ Lotion sizes</button>
-            <button type="button" className="btn btn--ghost btn--sm" onClick={() => setP((x) => ({ ...x, variants: [...x.variants, blankVariant(x.productType)] }))}><Plus size={13} /> Variant</button>
+            {p.productType === 'PERFUME' ? (
+              <>
+                <button type="button" className="btn btn--ghost btn--sm" onClick={() => addPreset('PERFUME')}>+ Perfume sizes</button>
+                <button type="button" className="btn btn--ghost btn--sm" onClick={() => addPreset('ATTAR')}>+ Attar sizes</button>
+                <button type="button" className="btn btn--ghost btn--sm" onClick={() => addPreset('CAR')}>+ Car perfume</button>
+              </>
+            ) : null}
+            {p.productType === 'BODY_LOTION' ? <button type="button" className="btn btn--ghost btn--sm" onClick={() => addPreset('BODY_LOTION')}>+ Lotion sizes</button> : null}
+            <button type="button" className="btn btn--ghost btn--sm" onClick={() => setP((x) => ({ ...x, variants: [...x.variants, blankVariant(x.productType)] }))}><Plus size={13} /> Other size</button>
           </div>
         </div>
         {p.variants.length ? (
           <div className="tbl-wrap">
             <table className="tbl var-table">
-              <thead><tr><th>Size / label</th><th>Type</th><th>ml</th><th>SKU</th><th className="num">Price ₹</th><th className="num">Original ₹</th><th className="num">Stock</th><th>Active</th><th className="actions"><span className="sr-only">Actions</span></th></tr></thead>
+              <thead><tr><th>Size</th><th className="num">Price ₹</th><th className="num">Original ₹</th><th className="num">Stock</th><th>Active</th><th className="actions"><span className="sr-only">Actions</span></th></tr></thead>
               <tbody>
                 {p.variants.map((v, i) => (
                   <tr key={v.key}>
-                    <td><input className="input" value={v.label} onChange={(e) => setVar(i, 'label', e.target.value)} placeholder="e.g. 50 ml" aria-label="Variant label" required /></td>
-                    <td><select className="select" value={v.type} onChange={(e) => setVar(i, 'type', e.target.value)} aria-label="Variant type">{Object.entries(VARIANT_TYPES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></td>
-                    <td><input className="input" style={{ width: 64 }} inputMode="numeric" value={v.sizeMl} onChange={(e) => setVar(i, 'sizeMl', e.target.value.replace(/\D/g, ''))} aria-label="Size in ml" /></td>
-                    <td><input className="input" style={{ minWidth: 150 }} value={v.sku} onChange={(e) => setVar(i, 'sku', e.target.value.toUpperCase())} placeholder="auto" aria-label="SKU" /></td>
+                    <td>
+                      <input className="input" value={v.label} onChange={(e) => setLabel(i, e.target.value)} placeholder="e.g. 50 ml, 6 ml Attar, Pack of 4" aria-label="Size" required />
+                      {SHOWN_ON[v.type] ? <span className="hint">{SHOWN_ON[v.type]}</span> : null}
+                    </td>
                     <td><input className="input stock-input" inputMode="numeric" value={v.price} onChange={(e) => setVar(i, 'price', e.target.value.replace(/\D/g, ''))} aria-label="Price" required /></td>
                     <td><input className="input stock-input" inputMode="numeric" value={v.compareAtPrice} onChange={(e) => setVar(i, 'compareAtPrice', e.target.value.replace(/\D/g, ''))} placeholder="—" aria-label="Original price (optional)" /></td>
                     <td><input className={`input stock-input${v.originalStock !== undefined && Number(v.stock) !== v.originalStock ? ' is-dirty' : ''}`} inputMode="numeric" value={v.stock} onChange={(e) => setVar(i, 'stock', e.target.value.replace(/\D/g, ''))} aria-label="Stock" /></td>
@@ -195,7 +207,7 @@ export default function ProductForm({ productId }) {
               </tbody>
             </table>
           </div>
-        ) : <div className="empty-sm">Add at least one size with a price.</div>}
+        ) : <div className="empty-sm">Add at least one size with a price. For attar, write “Attar” in the size, e.g. “6 ml Attar”.</div>}
         <p className="hint" style={{ marginTop: 10, marginBottom: 0 }}>“Original ₹” is optional — when higher than the price it is shown struck through. Stock is tracked per variant; orders reduce it automatically.</p>
       </section>
 

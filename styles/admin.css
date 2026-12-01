@@ -379,7 +379,7 @@ a.kpi--dark:hover { border-color: var(--a-text); }
   display: flex; justify-content: flex-end; align-items: center; gap: 8px; flex-wrap: wrap;
 }
 .sticky-actions__note { margin-right: auto; color: var(--a-muted); font-size: 0.8125rem; }
-.var-table { min-width: 900px; }
+.var-table { min-width: 640px; }
 .var-table td { padding: 8px 6px; }
 .var-table td:first-child { padding-left: 12px; }
 .var-table .input, .var-table .select { height: 38px; padding: 0 12px; }
