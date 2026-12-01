@@ -6,7 +6,7 @@ import ProductCard from '@/components/store/ProductCard';
 import ProductImage from '@/components/store/ProductImage';
 import BrowseTabs from '@/components/store/BrowseTabs';
 import { getSettings } from '@/lib/settings';
-import { getActiveBanners, getProductCards, getVisibleCategories } from '@/lib/catalog';
+import { getActiveBanners, getBrowseTabs, getProductCards, getVisibleCategories } from '@/lib/catalog';
 import { prisma } from '@/lib/prisma';
 
 export const metadata = { alternates: { canonical: '/' } };
@@ -15,11 +15,11 @@ import RecentlyViewed from '@/components/store/RecentlyViewed';
 const CARD_SIZES = '(max-width: 760px) 50vw, (max-width: 1100px) 33vw, 25vw';
 
 export default async function HomePage() {
-  const [{ homepage: hp, store }, heroes, promos, homeCats, featured, bestsellers, newest, genderCounts, productCount] = await Promise.all([
+  const [{ homepage: hp, store }, heroes, promos, categories, featured, bestsellers, newest, genderCounts, productCount] = await Promise.all([
     getSettings(['homepage', 'store']),
     getActiveBanners('HERO'),
     getActiveBanners('PROMO'),
-    getVisibleCategories({ homeOnly: true }),
+    getVisibleCategories(),
     getProductCards({ isFeatured: true }, { take: 24 }),
     getProductCards({ isBestSeller: true }, { take: 4 }),
     getProductCards({}, { take: 1, orderBy: [{ createdAt: 'desc' }] }),
@@ -29,6 +29,8 @@ export default async function HomePage() {
   const sec = hp.sections;
   // Until the admin marks products as Featured, the catalogue itself is shown (no invented picks).
   const browse = featured.length >= 4 ? featured : await getProductCards({}, { take: 24 });
+  const homeCats = categories.filter((c) => c.showOnHome);
+  const browseTabs = await getBrowseTabs(featured.length >= 4 ? { isFeatured: true } : {}, categories);
   const browseTitle = featured.length >= 4 ? hp.featuredTitle || 'Featured' : 'Browse the collection';
   const genders = Object.fromEntries(genderCounts.map((g) => [g.gender, g._count._all]));
   const promo = promos[0];
@@ -59,7 +61,7 @@ export default async function HomePage() {
         <section className="section">
           <div className="container">
             <div className="intro intro--sm"><h2>{browseTitle}</h2></div>
-            <BrowseTabs products={browse} limit={8} />
+            <BrowseTabs products={browse} tabs={browseTabs} limit={8} />
           </div>
         </section>
       ) : null}

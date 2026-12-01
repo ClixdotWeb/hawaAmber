@@ -9,7 +9,7 @@ import RecentlyViewed from '@/components/store/RecentlyViewed';
 import Stars from '@/components/store/Stars';
 import { productReviews } from '@/lib/reviews';
 import { storeWhatsApp } from '@/lib/whatsapp';
-import { getProductBySlug, getRelatedProducts, isAvailable } from '@/lib/catalog';
+import { COMBO_SCOPE, PERFUME_SCOPE, formatScope, getProductBySlug, getRelatedProducts, inScope, isAvailable } from '@/lib/catalog';
 import { getSettings } from '@/lib/settings';
 import { GENDERS, PRODUCT_TYPES, VARIANT_TYPES, formatINR, tintFor } from '@/lib/format';
 
@@ -38,24 +38,35 @@ export default async function ProductPage({ params, searchParams }) {
   ]);
   const perks = { cod: payments.codEnabled, flatRate: Number(ship.flatRate) || 0, freeShippingThreshold: Number(ship.freeShippingThreshold) || 0, daysMin: Number(ship.deliveryDaysMin) || 0, daysMax: Number(ship.deliveryDaysMax) || 0 };
 
-  // ?format=TYPE (from the Attar / Car Perfume listings): the page shows only that format's sizes, photos and prices.
-  const byFormat = sp.format ? product.variants.filter((v) => v.type === sp.format) : [];
+  // ?format=TYPE (from the Perfumes / Attar / Car Perfume listings): the page shows only that format's sizes, photos
+  // and prices. ?size=20 (from the Combo listing) narrows it to that bottle.
+  const format = Object.keys(VARIANT_TYPES).includes(sp.format) ? sp.format : '';
+  const comboView = format === COMBO_SCOPE.type && Number(sp.size) === COMBO_SCOPE.sizeMl && product.variants.some((v) => inScope(v, COMBO_SCOPE));
+  const scope = comboView ? COMBO_SCOPE : format === PERFUME_SCOPE.type ? PERFUME_SCOPE : formatScope(format);
+  const byFormat = scope ? product.variants.filter((v) => inScope(v, scope)) : [];
   const formatView = byFormat.length > 0;
   const variants = formatView ? byFormat : product.variants;
   // initial variant: ?variant=id, else the size in the lead photo (the one on the shop card) when it can be bought
   // or nothing can, else first in-stock, else first
-  const photoVariant = formatView ? null : variants.find((v) => (product.images[0]?.alt || '').endsWith(` — ${v.label}`));
+  const isPhotoOf = (im, v) => (im?.alt || '').endsWith(` — ${v.label}`);
+  const formatImage = formatView ? product.images.find((im) => variants.some((v) => isPhotoOf(im, v))) : null;
+  const leadImage = formatView ? formatImage : product.images[0];
+  const photoVariant = variants.find((v) => isPhotoOf(leadImage, v));
   const usePhotoVariant = photoVariant && (isAvailable(photoVariant) || !variants.some(isAvailable));
   const initial = variants.find((v) => v.id === sp.variant) || (usePhotoVariant ? photoVariant : null) || variants.find(isAvailable) || variants[0];
-  const formatImage = formatView ? product.images.find((im) => variants.some((v) => (im.alt || '').endsWith(` — ${v.label}`))) : null;
-  const formatSlug = formatView ? VARIANT_TYPES[sp.format].toLowerCase().replace(/\s+/g, '-') : '';
+  const isSpray = format === PERFUME_SCOPE.type;
+  const formatName = !formatView ? '' : comboView ? 'Combo' : isSpray ? 'Perfumes' : VARIANT_TYPES[format];
+  const formatSlug = !formatView ? '' : comboView ? 'combo' : isSpray ? 'perfume' : VARIANT_TYPES[format].toLowerCase().replace(/\s+/g, '-');
+  const eyebrowType = formatView && !isSpray ? VARIANT_TYPES[format] : PRODUCT_TYPES[product.productType];
+  // the combo view shows only the photo of its own bottle (when there is one)
+  const galleryImages = comboView && formatImage ? product.images.filter((im) => variants.some((v) => isPhotoOf(im, v))) : product.images;
 
   const family = product.categories.find((c) => c.kind === 'family');
   const type = product.categories.find((c) => c.kind === 'type');
   const hasNotes = product.topNotes || product.heartNotes || product.baseNotes;
   const client = {
     id: product.id, slug: product.slug, name: product.name, image: (formatImage || product.images[0])?.url || '',
-    format: formatView ? sp.format : '',
+    format: formatView ? format : '',
     variants: variants.map((v) => ({ id: v.id, label: v.label, type: v.type, price: v.price, compareAtPrice: v.compareAtPrice, stock: Math.max(0, v.stock), sku: v.sku })),
   };
   const jsonLd = {
@@ -77,16 +88,16 @@ export default async function ProductPage({ params, searchParams }) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
       <nav className="crumbs" aria-label="Breadcrumb">
         <Link href="/">Home</Link><span>/</span><Link href="/products">Shop</Link>
-        {formatView ? <><span>/</span><Link href={`/products?category=${formatSlug}`}>{VARIANT_TYPES[sp.format]}</Link></>
+        {formatView ? <><span>/</span><Link href={`/products?category=${formatSlug}`}>{formatName}</Link></>
           : type ? <><span>/</span><Link href={`/products?category=${type.slug}`}>{type.name}</Link></> : null}
         <span>/</span><span aria-current="page">{product.name}</span>
       </nav>
 
       <div className="pdp">
-        <div style={{ '--tint': tintFor(family?.slug, product.productType) }}><ProductGallery images={product.images} variants={product.variants.map((v) => ({ label: v.label, type: v.type }))} name={product.name} typeLabel={PRODUCT_TYPES[product.productType]} initialLabel={initial.label} /></div>
+        <div style={{ '--tint': tintFor(family?.slug, product.productType) }}><ProductGallery images={galleryImages} variants={product.variants.map((v) => ({ label: v.label, type: v.type }))} name={product.name} typeLabel={PRODUCT_TYPES[product.productType]} initialLabel={initial.label} /></div>
         <div className="pdp__info">
           <div className="stack stack--sm">
-            <span className="eyebrow">{[formatView ? VARIANT_TYPES[sp.format] : PRODUCT_TYPES[product.productType], family?.name, GENDERS[product.gender]].filter(Boolean).join(' · ')}</span>
+            <span className="eyebrow">{[eyebrowType, comboView ? variants[0].label : '', family?.name, GENDERS[product.gender]].filter(Boolean).join(' · ')}</span>
             <h1 className="pdp__title">{product.name}</h1>
             {reviews.count ? <a href="#reviews" className="pdp__rating"><Stars value={reviews.avg} count={reviews.count} showValue size={15} /></a> : null}
             {product.shortDescription ? <p className="pdp__short">{product.shortDescription}</p> : null}

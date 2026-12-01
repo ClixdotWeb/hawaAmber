@@ -8,7 +8,7 @@ import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
 import { useWishlist } from '@/context/WishlistContext';
 import { api } from '@/lib/api-client';
-import { formatINR, GENDERS } from '@/lib/format';
+import { formatINR, GENDERS, sortCollections } from '@/lib/format';
 import ProductImage from './ProductImage';
 import { getRecent } from '@/lib/recent';
 import FinderPromo from './FinderPromo';
@@ -100,7 +100,7 @@ function SearchPanel({ onClose, categories = [] }) {
                 <div className="search-start__group">
                   <div className="search-start__title"><LayoutGrid size={14} aria-hidden /> Categories</div>
                   <div className="chips">
-                    {categories.filter((c) => c.kind !== 'family').map((c) => <Link key={c.slug} className="chip" href={`/products?category=${c.slug}`} onClick={onClose}>{c.name}</Link>)}
+                    {sortCollections(categories).map((c) => <Link key={c.slug} className="chip" href={`/products?category=${c.slug}`} onClick={onClose}>{c.name}</Link>)}
                   </div>
                 </div>
               ) : null}
@@ -204,7 +204,7 @@ export default function Header({ categories, storeName }) {
   const main = MAIN.map((s) => bySlug[s]).filter(Boolean);
   const activeCat = pathname === '/products' ? searchParams.get('category') : null;
   const groups = [
-    { title: 'Collections', items: categories.filter((c) => c.kind === 'type' || c.kind === 'format').map((c) => ({ href: `/products?category=${c.slug}`, label: c.name })) },
+    { title: 'Collections', items: sortCollections(categories).map((c) => ({ href: `/products?category=${c.slug}`, label: c.name })) },
     { title: 'Fragrance family', items: categories.filter((c) => c.kind === 'family').map((c) => ({ href: `/products?category=${c.slug}`, label: c.name })) },
     { title: 'Shop by gender', items: Object.entries(GENDERS).map(([k, l]) => ({ href: `/products?gender=${k}`, label: l })) },
   ].filter((g) => g.items.length);

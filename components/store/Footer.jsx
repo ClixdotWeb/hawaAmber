@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { api } from '@/lib/api-client';
+import { sortCollections } from '@/lib/format';
 
 function InstagramIcon({ size = 15 }) {
   return (
@@ -58,10 +59,7 @@ export default function Footer({ store, categories = [] }) {
   };
 
   const phone = store?.phone || store?.whatsapp || '+91 98460 00000';
-  // main lines first, then anything else added in the admin
-  const ORDER = ['perfume', 'attar', 'body-lotion', 'bakhoor', 'bakhoor-burner', 'car-perfume', 'gift', 'combo'];
-  const rank = (c) => (ORDER.includes(c.slug) ? ORDER.indexOf(c.slug) : ORDER.length + (c.sortOrder || 0));
-  const shopCats = (categories || []).filter((c) => c.kind !== 'family').sort((a, b) => rank(a) - rank(b)).slice(0, 10);
+  const shopCats = sortCollections(categories).slice(0, 10);
 
   return (
     <footer className="footer ftr">

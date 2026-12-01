@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Check, ChevronDown, Plus, X } from 'lucide-react';
-import { GENDERS, PRODUCT_TYPES } from '@/lib/format';
+import { GENDERS, PRODUCT_TYPES, sortCollections } from '@/lib/format';
 import { SORT_LABELS } from './sort-labels';
 
 function useParamsNav() {
@@ -44,7 +44,7 @@ export function FilterPanel({ categories }) {
   const [max, setMax] = useState(cur('max'));
   useEffect(() => { setMin(cur('min')); setMax(cur('max')); }, [sp]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const collections = categories.filter((c) => c.kind !== 'family');
+  const collections = sortCollections(categories);
   const families = categories.filter((c) => c.kind === 'family');
   const toggle = (k, v) => set({ [k]: cur(k) === v ? null : v });
 

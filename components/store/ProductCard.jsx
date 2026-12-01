@@ -9,7 +9,7 @@ import Stars from './Stars';
 import SizeSheet from './SizeSheet';
 import { useCart } from '@/context/CartContext';
 import { useToast } from '@/context/ToastContext';
-import { formatINR, GENDERS, VARIANT_TYPES } from '@/lib/format';
+import { cardHref, formatINR, GENDERS, VARIANT_TYPES } from '@/lib/format';
 
 // "100 ml, 50 ml, 30 ml & 4 more"
 const sizeText = (sizes) => {
@@ -25,11 +25,11 @@ export default function ProductCard({ product, priority = false, sizes }) {
   const { toast } = useToast();
   const router = useRouter();
 
-  const baseHref = `/product/${product.slug}${product.preferType ? `?format=${product.preferType}` : ''}`;
+  const baseHref = cardHref(product);
   // every link on the card (photo, name, price, Choose size) keeps the quantity picked in the stepper
   const href = qty > 1 ? `${baseHref}${baseHref.includes('?') ? '&' : '?'}qty=${qty}` : baseHref;
-  const kind = [product.preferType ? VARIANT_TYPES[product.preferType] : product.typeLabel, product.family, GENDERS[product.gender]].filter(Boolean).join(' · ');
-  const sizeLine = sizeText(product.sizes);
+  const kind = [product.preferType && product.preferType !== 'SPRAY' ? VARIANT_TYPES[product.preferType] : product.typeLabel, product.preferSize ? `${product.preferSize} ml` : '', product.family, GENDERS[product.gender]].filter(Boolean).join(' · ');
+  const sizeLine = product.preferSize ? '' : sizeText(product.sizes);
   // Two short lines under the name: the admin's short description, else type · family and the sizes.
   const desc = product.shortDescription || [kind, sizeLine ? `Available in ${sizeLine}` : ''].filter(Boolean).join(' — ');
 

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCart } from '@/context/CartContext';
 import { useToast } from '@/context/ToastContext';
+import { cardHref } from '@/lib/format';
 
 /** Card button: adds the shown variant directly when the product has one size; otherwise links to choose. */
 // label (optional): custom button content, e.g. an icon; the visible text then moves to the tooltip / aria-label.
@@ -13,7 +14,7 @@ export default function QuickAdd({ product, className = 'btn btn--sm btn--block'
 
   if (!product.inStock) return null;
   if (needsChoice) {
-    const href = `/product/${product.slug}${product.preferType ? `?format=${product.preferType}` : ''}`;
+    const href = cardHref(product);
     return <Link className={className} href={href} title={label ? 'Choose size' : undefined}>{label || 'Choose size'}</Link>;
   }
   return (
