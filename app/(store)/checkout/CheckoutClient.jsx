@@ -8,7 +8,7 @@ import { useAuth } from '@/context/AuthContext';
 import { api, newIdempotencyKey } from '@/lib/api-client';
 import { payWithRazorpay } from '@/lib/razorpay-client';
 import { formatINR, INDIAN_STATES } from '@/lib/format';
-import { CartLine } from '@/components/store/CartDrawer';
+import { OfferNote, RuleNote, CartLine } from '@/components/store/CartDrawer';
 import ProductImage from '@/components/store/ProductImage';
 import { PIN_KEY } from '@/components/store/PincodeCheck';
 import { ChevronDown, ShoppingBag } from 'lucide-react';
@@ -116,6 +116,7 @@ export default function CheckoutClient({ methods }) {
 
   const byId = Object.fromEntries((quote?.lines || []).map((l) => [l.variantId, l]));
   const hasIssues = Boolean(quote?.issues.length);
+  const hasItemIssues = Boolean(quote?.issues.some((x) => x.type !== 'min_20ml'));
   const noMethod = !methods.cod && !methods.online;
 
   const submit = async (e) => {
@@ -268,15 +269,18 @@ export default function CheckoutClient({ methods }) {
           {couponCode && quote?.couponError ? <p className="field-error" style={{ marginTop: -8 }}>{quote.couponError}</p> : null}
           {couponCode && quote?.couponCode ? <p className="small" style={{ marginTop: -8, color: 'var(--success)' }}>Coupon {quote.couponCode} applied.</p> : null}
 
+          <RuleNote quote={quote} />
+          <OfferNote quote={quote} />
           <div className="totals">
             <div className="totals__row"><span>Subtotal</span><span>{quote ? formatINR(quote.subtotal) : '—'}</span></div>
-            {quote?.discount ? <div className="totals__row"><span>Discount</span><span>− {formatINR(quote.discount)}</span></div> : null}
+            {quote?.offerDiscount ? <div className="totals__row"><span>Cheapest item free</span><span>− {formatINR(quote.offerDiscount)}</span></div> : null}
+            {quote?.couponDiscount ? <div className="totals__row"><span>Discount</span><span>− {formatINR(quote.couponDiscount)}</span></div> : null}
             <div className="totals__row"><span>Shipping</span><span>{quote ? (quote.shippingCharge ? formatINR(quote.shippingCharge) : 'Free') : '—'}</span></div>
             <div className="totals__row totals__row--total"><span>Total</span><span>{quote ? formatINR(quote.total) : '—'}</span></div>
           </div>
 
           {quoteError ? <div className="notice notice--error" style={{ marginTop: 16 }}>{quoteError}</div> : null}
-          {hasIssues ? <div className="notice notice--error" style={{ marginTop: 16 }}>Some items need your attention before you can place the order.</div> : null}
+          {hasItemIssues ? <div className="notice notice--error" style={{ marginTop: 16 }}>Some items need your attention before you can place the order.</div> : null}
           {formError ? <div className="notice notice--error" role="alert" style={{ marginTop: 16 }}>{formError}</div> : null}
 
           <button type="submit" className="btn btn--block" style={{ marginTop: 18 }} disabled={submitting || quoting || !quote || hasIssues || noMethod || (couponCode && !quote?.couponCode)}>

@@ -26,7 +26,8 @@ export default function OrderSummary({ order }) {
       </div>
       <div className="totals">
         <div className="totals__row"><span>Subtotal</span><span>{formatINR(order.subtotal)}</span></div>
-        {order.discount ? <div className="totals__row"><span>Discount{order.couponCode ? ` (${order.couponCode})` : ''}</span><span>− {formatINR(order.discount)}</span></div> : null}
+        {order.offerDiscount ? <div className="totals__row"><span>Cheapest item free</span><span>− {formatINR(order.offerDiscount)}</span></div> : null}
+        {order.discount > (order.offerDiscount || 0) ? <div className="totals__row"><span>Discount{order.couponCode ? ` (${order.couponCode})` : ''}</span><span>− {formatINR(order.discount - (order.offerDiscount || 0))}</span></div> : null}
         <div className="totals__row"><span>Shipping</span><span>{order.shippingCharge ? formatINR(order.shippingCharge) : 'Free'}</span></div>
         <div className="totals__row totals__row--total"><span>Total</span><span>{formatINR(order.total)}</span></div>
       </div>

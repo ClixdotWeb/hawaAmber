@@ -11,7 +11,7 @@ import { productReviews } from '@/lib/reviews';
 import { storeWhatsApp } from '@/lib/whatsapp';
 import { COMBO_SCOPE, PERFUME_SCOPE, formatScope, getProductBySlug, getRelatedProducts, inScope, isAvailable } from '@/lib/catalog';
 import { getSettings } from '@/lib/settings';
-import { GENDERS, PRODUCT_TYPES, VARIANT_TYPES, formatINR, tintFor } from '@/lib/format';
+import { GENDERS, PRODUCT_TYPES, VARIANT_TYPES, formatINR, is20ml, tintFor } from '@/lib/format';
 
 export async function generateMetadata({ params }) {
   const p = await getProductBySlug((await params).slug);
@@ -31,12 +31,12 @@ export default async function ProductPage({ params, searchParams }) {
   const sp = await searchParams;
   const product = await getProductBySlug(slug);
   if (!product) notFound();
-  const [related, { policies: shipping, shipping: ship, payments, store }, reviews] = await Promise.all([
+  const [related, { policies: shipping, shipping: ship, payments, store, orderRules }, reviews] = await Promise.all([
     getRelatedProducts(product),
-    getSettings(['policies', 'shipping', 'payments', 'store']),
+    getSettings(['policies', 'shipping', 'payments', 'store', 'orderRules']),
     productReviews(product.id),
   ]);
-  const perks = { cod: payments.codEnabled, flatRate: Number(ship.flatRate) || 0, freeShippingThreshold: Number(ship.freeShippingThreshold) || 0, daysMin: Number(ship.deliveryDaysMin) || 0, daysMax: Number(ship.deliveryDaysMax) || 0 };
+  const perks = { min20ml: Number(orderRules.min20ml) || 0, cod: payments.codEnabled, flatRate: Number(ship.flatRate) || 0, freeShippingThreshold: Number(ship.freeShippingThreshold) || 0, daysMin: Number(ship.deliveryDaysMin) || 0, daysMax: Number(ship.deliveryDaysMax) || 0 };
 
   // ?format=TYPE (from the Perfumes / Attar / Car Perfume listings): the page shows only that format's sizes, photos
   // and prices. ?size=20 (from the Combo listing) narrows it to that bottle.
@@ -67,7 +67,7 @@ export default async function ProductPage({ params, searchParams }) {
   const client = {
     id: product.id, slug: product.slug, name: product.name, image: (formatImage || product.images[0])?.url || '',
     format: formatView ? format : '',
-    variants: variants.map((v) => ({ id: v.id, label: v.label, type: v.type, price: v.price, compareAtPrice: v.compareAtPrice, stock: Math.max(0, v.stock), sku: v.sku })),
+    variants: variants.map((v) => ({ id: v.id, label: v.label, type: v.type, price: v.price, compareAtPrice: v.compareAtPrice, stock: Math.max(0, v.stock), sku: v.sku, is20ml: is20ml(v, product.productType) })),
   };
   const jsonLd = {
     '@context': 'https://schema.org',

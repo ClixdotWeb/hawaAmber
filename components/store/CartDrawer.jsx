@@ -71,6 +71,26 @@ export function CartLine({ line, hint, compact = false }) {
   );
 }
 
+/** Only 20 ml perfumes in the bag and too few of them: what is needed to check out. */
+export function RuleNote({ quote }) {
+  return quote?.rule20ml ? <div className="notice notice--error" role="status" style={{ marginBottom: 14 }}>{quote.rule20ml.message}</div> : null;
+}
+
+/** "Cheapest item free": how many items are missing, or which item is free. */
+export function OfferNote({ quote }) {
+  const o = quote?.offer;
+  if (!o) return null;
+  const pct = Math.min(100, Math.round(((o.minItems - o.remaining) / o.minItems) * 100));
+  return (
+    <div className="free-ship" aria-live="polite">
+      {o.remaining > 0
+        ? <>Add {o.remaining} more {o.remaining === 1 ? 'item' : 'items'} and get your cheapest item free.</>
+        : <>Offer applied: {o.itemName} is free (− {formatINR(o.discount)}).</>}
+      <div className="free-ship__bar"><span style={{ width: `${pct}%` }} /></div>
+    </div>
+  );
+}
+
 export function FreeShipping({ quote }) {
   if (!quote || !quote.freeShippingThreshold) return null;
   const base = quote.subtotal - quote.discount;
@@ -151,6 +171,8 @@ export default function CartDrawer({ cod = false }) {
             </>
           ) : (
             <>
+              <RuleNote quote={quote} />
+              <OfferNote quote={quote} />
               <FreeShipping quote={quote} />
               {quoteError ? <div className="notice notice--error">{quoteError}</div> : null}
               {items.map((it) => <CartLine key={it.variantId} line={byId[it.variantId]} hint={it} />)}
@@ -161,7 +183,8 @@ export default function CartDrawer({ cod = false }) {
           <div className="drawer__foot">
             <div className="totals">
               <div className="totals__row"><span>Subtotal</span><span>{quote ? formatINR(quote.subtotal) : '—'}</span></div>
-              {quote?.discount ? <div className="totals__row"><span>Discount</span><span>− {formatINR(quote.discount)}</span></div> : null}
+              {quote?.offerDiscount ? <div className="totals__row"><span>Cheapest item free</span><span>− {formatINR(quote.offerDiscount)}</span></div> : null}
+              {quote?.couponDiscount ? <div className="totals__row"><span>Discount</span><span>− {formatINR(quote.couponDiscount)}</span></div> : null}
               {quote ? <div className="totals__row"><span><Truck size={14} strokeWidth={1.5} aria-hidden /> Shipping</span><span>{quote.shippingCharge ? formatINR(quote.shippingCharge) : 'Free'}</span></div> : null}
               {quote ? <div className="totals__row totals__row--total"><span>Total</span><span>{formatINR(quote.total)}</span></div> : null}
               <p className="muted small mb-0">{cod ? <><Banknote size={14} strokeWidth={1.5} aria-hidden style={{ verticalAlign: '-2px' }} /> Cash on Delivery available · </> : null}Coupons can be added at checkout.</p>
@@ -169,7 +192,7 @@ export default function CartDrawer({ cod = false }) {
             <button className="btn btn--block" style={{ marginTop: 14 }} disabled={blocked} onClick={() => { setOpen(false); router.push('/checkout'); }}>
               {quoting ? <span className="spinner" aria-hidden /> : null} Checkout
             </button>
-            {quote?.issues.length ? <p className="field-error" style={{ marginTop: 8 }}>Please fix the items marked above to continue.</p> : null}
+            {quote?.issues.some((x) => x.type !== 'min_20ml') ? <p className="field-error" style={{ marginTop: 8 }}>Please fix the items marked above to continue.</p> : null}
           </div>
         ) : null}
       </aside>

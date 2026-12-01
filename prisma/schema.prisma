@@ -165,7 +165,8 @@ model Order {
   phone             String
   shippingAddress   Json // { line1, line2, city, state, pincode, country }
   subtotal          Int
-  discount          Int         @default(0)
+  discount          Int         @default(0) // everything taken off: offer + coupon
+  offerDiscount     Int         @default(0) // the part that came from the "cheapest item free" offer
   couponCode        String      @default("")
   shippingCharge    Int         @default(0)
   total             Int

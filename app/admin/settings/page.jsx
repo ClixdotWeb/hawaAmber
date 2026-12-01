@@ -82,6 +82,21 @@ export default function SettingsAdmin() {
         </div>
       </Panel>
 
+      <Panel title="20 ml perfume rule" onSave={() => doSave('orderRules')}>
+        <div className="grid-form">
+          {field('orderRules', 'min20ml', 'Minimum pieces', { numeric: true, span: 'span-4', hint: 'A bag with only 20 ml perfumes needs this many to check out. Any other size or product in the bag lifts the rule. 0 = no minimum.' })}
+        </div>
+      </Panel>
+
+      <Panel title="Offer: cheapest item free" onSave={() => doSave('offer')}>
+        <div className="stack">
+          <Switch checked={s.offer.enabled} onChange={(v) => patch('offer', (p) => ({ ...p, enabled: v }))} label="Offer is on" />
+          <div className="grid-form">
+            {field('offer', 'minItems', 'Items needed in the bag', { numeric: true, span: 'span-4', hint: '3 = three items or more. Quantities count. The price of one cheapest item is taken off, once per order.' })}
+          </div>
+        </div>
+      </Panel>
+
       <Panel title="Policies" onSave={() => doSave('policies')}>
         <div className="grid-form">
           {field('policies', 'shipping', 'Shipping information', { textarea: true, rows: 6, span: 'span-12' })}

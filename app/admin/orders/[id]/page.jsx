@@ -110,7 +110,8 @@ export default function AdminOrderDetail() {
             </div>
             <div className="totals" style={{ maxWidth: 320, marginLeft: 'auto', marginTop: 12 }}>
               <div className="totals__row"><span>Subtotal</span><span>{formatINR(o.subtotal)}</span></div>
-              {o.discount ? <div className="totals__row"><span>Discount {o.couponCode ? `(${o.couponCode})` : ''}</span><span>− {formatINR(o.discount)}</span></div> : null}
+              {o.offerDiscount ? <div className="totals__row"><span>Cheapest item free</span><span>− {formatINR(o.offerDiscount)}</span></div> : null}
+              {o.discount > (o.offerDiscount || 0) ? <div className="totals__row"><span>Discount {o.couponCode ? `(${o.couponCode})` : ''}</span><span>− {formatINR(o.discount - (o.offerDiscount || 0))}</span></div> : null}
               <div className="totals__row"><span>Shipping</span><span>{o.shippingCharge ? formatINR(o.shippingCharge) : 'Free'}</span></div>
               <div className="totals__row totals__row--total"><span>Total</span><span>{formatINR(o.total)}</span></div>
             </div>

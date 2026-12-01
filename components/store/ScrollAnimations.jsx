@@ -38,13 +38,10 @@ export default function ScrollAnimations() {
 
         const hero = document.querySelector('.hslider');
         if (hero && desktop) {
-          gsap.to('.hslider .hslide__mark-row', {
-            yPercent: -40, opacity: 0.15, ease: 'none',
-            scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: true },
-          });
           gsap.to('.hslider .hslide__lead', {
             y: -60, opacity: 0, ease: 'none',
-            scrollTrigger: { trigger: hero, start: 'center center', end: 'bottom top', scrub: true },
+            // the hero is sticky: it only leaves once its taller wrapper has been scrolled through
+            scrollTrigger: { trigger: '.hero-wrap', start: 'bottom bottom', end: 'bottom top', scrub: true },
           });
         }
 

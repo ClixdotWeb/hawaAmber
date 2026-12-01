@@ -5,7 +5,8 @@ import ProductCard from '@/components/store/ProductCard';
 import FinderPromo from '@/components/store/FinderPromo';
 import { SortSelect, ActiveChips, MobileFilters } from '@/components/store/ShopFilters';
 import { listProducts, parseFilters, getVisibleCategories } from '@/lib/catalog';
-import { GENDERS, PRODUCT_TYPES, VARIANT_TYPES, formatINR } from '@/lib/format';
+import { GENDERS, PRODUCT_TYPES, VARIANT_TYPES, formatINR, min20mlText } from '@/lib/format';
+import { getSetting } from '@/lib/settings';
 
 export async function generateMetadata({ searchParams }) {
   const f = parseFilters(await searchParams);
@@ -28,7 +29,7 @@ export async function generateMetadata({ searchParams }) {
 export default async function ProductsPage({ searchParams }) {
   const sp = await searchParams;
   const f = parseFilters(sp);
-  const [result, categories] = await Promise.all([listProducts(f), getVisibleCategories()]);
+  const [result, categories, rules] = await Promise.all([listProducts(f), getVisibleCategories(), getSetting('orderRules')]);
   const { items, total, page, pages, category } = result;
   const nav = categories.map(({ id, name, slug, kind }) => ({ id, name, slug, kind }));
   const catName = (slug) => categories.find((c) => c.slug === slug)?.name || slug;
@@ -59,6 +60,7 @@ export default async function ProductsPage({ searchParams }) {
         <div>
           <h1>{title}</h1>
           {category?.description ? <p>{category.description}</p> : null}
+          {category?.slug === 'combo' && rules.min20ml > 1 ? <p>{min20mlText(rules.min20ml)}</p> : null}
         </div>
         <div className="shop__toolbar">
           <Suspense><SortSelect /></Suspense>

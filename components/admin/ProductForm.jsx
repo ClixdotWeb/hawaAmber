@@ -9,12 +9,13 @@ import { PRODUCT_TYPES, VARIANT_TYPES, GENDERS } from '@/lib/format';
 import { GalleryField, Switch, Notice } from './ui';
 
 const PRESETS = {
-  PERFUME: [['100 ml', 'SPRAY', 100, '100'], ['50 ml', 'SPRAY', 50, '50'], ['30 ml', 'SPRAY', 30, '30'], ['20 ml', 'SPRAY', 20, '20'], ['12 ml Attar', 'ATTAR', 12, 'AT12'], ['6 ml Attar', 'ATTAR', 6, 'AT6'], ['12 ml Car Perfume', 'CAR_PERFUME', 12, 'CAR12']],
-  BODY_LOTION: [['12 ml', 'LOTION', 12, '12'], ['6 ml', 'LOTION', 6, '6'], ['3 ml', 'LOTION', 3, '3']],
-  STANDARD: [['Standard', 'STANDARD', '', '']],
+  PERFUME: [['100 ml', 'SPRAY', 100], ['50 ml', 'SPRAY', 50], ['30 ml', 'SPRAY', 30], ['20 ml', 'SPRAY', 20], ['12 ml Attar', 'ATTAR', 12], ['6 ml Attar', 'ATTAR', 6], ['12 ml Car Perfume', 'CAR_PERFUME', 12]],
+  BODY_LOTION: [['12 ml', 'LOTION', 12], ['6 ml', 'LOTION', 6], ['3 ml', 'LOTION', 3]],
+  STANDARD: [['Standard', 'STANDARD', '']],
 };
-const skuBase = (name) => 'HA-' + String(name || 'ITEM').toUpperCase().replace(/[^A-Z0-9]+/g, '');
-const blankVariant = () => ({ key: Math.random().toString(36).slice(2), label: '', type: 'STANDARD', sizeMl: '', sku: '', price: '', compareAtPrice: '', stock: 0, isActive: true });
+// type of a size added by hand; the server also reads it from the label ("6 ml Attar")
+const TYPE_FOR = { PERFUME: 'SPRAY', BODY_LOTION: 'LOTION' };
+const blankVariant = (productType) => ({ key: Math.random().toString(36).slice(2), label: '', type: TYPE_FOR[productType] || 'STANDARD', sizeMl: '', sku: '', price: '', compareAtPrice: '', stock: 0, isActive: true });
 
 const EMPTY = {
   name: '', slug: '', productType: 'PERFUME', gender: '', shortDescription: '', description: '',
@@ -31,6 +32,7 @@ export default function ProductForm({ productId }) {
   const [slugTouched, setSlugTouched] = useState(Boolean(productId));
 
   useEffect(() => {
+    if (productId && new URLSearchParams(window.location.search).get('created')) setMsg({ type: 'success', text: 'Product created and saved. Check its stock below: a size with stock 0 shows as “Sold out”.' });
     api('/api/admin/categories').then(setCats).catch((e) => setMsg({ type: 'error', text: e.message }));
     if (!productId) return;
     api(`/api/admin/products/${productId}`).then((d) => {
@@ -56,7 +58,7 @@ export default function ProductForm({ productId }) {
   const moveVar = (i, d) => setP((x) => { const vs = [...x.variants]; [vs[i], vs[i + d]] = [vs[i + d], vs[i]]; return { ...x, variants: vs }; });
   const addPreset = (preset) => setP((x) => {
     const have = new Set(x.variants.map((v) => v.label.toLowerCase()));
-    const add = PRESETS[preset].filter(([l]) => !have.has(l.toLowerCase())).map(([label, type, sizeMl, code]) => ({ ...blankVariant(), label, type, sizeMl, sku: code ? `${skuBase(x.name)}-${code}` : skuBase(x.name) }));
+    const add = PRESETS[preset].filter(([l]) => !have.has(l.toLowerCase())).map(([label, type, sizeMl]) => ({ ...blankVariant(), label, type, sizeMl }));
     return { ...x, variants: [...x.variants, ...add] };
   });
   const toggleCat = (id) => setP((x) => ({ ...x, categoryIds: x.categoryIds.includes(id) ? x.categoryIds.filter((c) => c !== id) : [...x.categoryIds, id] }));
@@ -69,7 +71,7 @@ export default function ProductForm({ productId }) {
       ...p,
       sortOrder: Number(p.sortOrder) || 0,
       variants: p.variants.map((v) => ({
-        id: v.id, label: v.label, type: v.type, sku: v.sku || `${skuBase(p.name)}-${String(v.label).toUpperCase().replace(/[^A-Z0-9]+/g, '')}`,
+        id: v.id, label: v.label, type: v.type, sku: v.sku, // empty: the server picks a free one
         sizeMl: v.sizeMl === '' ? null : Number(v.sizeMl), price: v.price === '' ? '' : Number(v.price),
         compareAtPrice: v.compareAtPrice === '' ? null : Number(v.compareAtPrice), stock: Number(v.stock) || 0,
         originalStock: v.originalStock, isActive: v.isActive,
@@ -83,9 +85,11 @@ export default function ProductForm({ productId }) {
       } else {
         const d = await api('/api/admin/products', { method: 'POST', body });
         router.replace(`/admin/products/${d.id}?created=1`);
+        window.scrollTo({ top: 0 });
       }
     } catch (err) {
       setMsg({ type: 'error', text: err.message });
+      window.scrollTo({ top: 0, behavior: 'smooth' }); // the message is at the top of the form
     } finally {
       setSaving(false);
     }
@@ -163,7 +167,7 @@ export default function ProductForm({ productId }) {
           <div className="row">
             <button type="button" className="btn btn--ghost btn--sm" onClick={() => addPreset('PERFUME')}>+ Perfume sizes</button>
             <button type="button" className="btn btn--ghost btn--sm" onClick={() => addPreset('BODY_LOTION')}>+ Lotion sizes</button>
-            <button type="button" className="btn btn--ghost btn--sm" onClick={() => setP((x) => ({ ...x, variants: [...x.variants, blankVariant()] }))}><Plus size={13} /> Variant</button>
+            <button type="button" className="btn btn--ghost btn--sm" onClick={() => setP((x) => ({ ...x, variants: [...x.variants, blankVariant(x.productType)] }))}><Plus size={13} /> Variant</button>
           </div>
         </div>
         {p.variants.length ? (

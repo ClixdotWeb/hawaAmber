@@ -4297,3 +4297,27 @@ body:has(.lux) .toast--error {
   .lux .site-loader.is-leaving { transform: none; opacity: 0; }
   .lux .site-loader *, .lux .site-loader__ring circle { animation-duration: 0.01ms !important; animation-delay: 0s !important; }
 }
+
+/* ═══ Scroll-driven hero film (public/media/hero-film-3): the hero sticks while the film plays with the scroll ═══ */
+.lux .hero-wrap--scroll { --film: 260svh; height: calc(var(--hero-lh) + var(--film)); --hero-lh: max(620px, 100vh); }
+@supports (height: 100lvh) { .lux .hero-wrap--scroll { --hero-lh: max(620px, 100lvh); } }
+.lux .hslider--scroll { position: sticky; top: 0; height: var(--hero-lh); min-height: 0; background: #ecd8c3; }
+.lux .hslider--scroll::before { display: none; }
+/* soft warm tint keeps the white header and button readable */
+.lux .hslider--scroll::after { background: linear-gradient(180deg, rgba(48, 34, 24, 0.3) 0%, rgba(48, 34, 24, 0.06) 24%, rgba(48, 34, 24, 0.04) 70%, rgba(48, 34, 24, 0.26) 100%); }
+.lux .hslider--scroll .hslide__content { justify-content: flex-end; }
+.lux .hero-film { position: absolute; inset: 0; z-index: 0; overflow: hidden; animation: heroSettle 2.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.lux .hero-film picture, .lux .hero-film img, .lux .hero-film canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lux .hero-film img { object-fit: cover; object-position: center; }
+/* entrance: held until the brand loader starts leaving */
+.lux .hslider--scroll .is-active .hslide__cta { animation: heroRise 1.1s 0.4s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.lux:has(.site-loader:not(.is-leaving)) :is(.hero-film, .hslider--scroll .hslide__cta) { animation-play-state: paused; }
+@keyframes heroSettle { from { transform: scale(1.08); } to { transform: none; } }
+@keyframes heroRise { from { opacity: 0; transform: translateY(36px); } to { opacity: 1; transform: none; } }
+@media (max-width: 760px) { .lux .hero-wrap--scroll { --film: 220svh; } }
+/* data-saver visitors (set by HeroScroll) and "reduce motion": a still photo, no sticky scroll */
+.lux .hero-wrap--scroll:has(.hero-film.is-still) { height: auto; }
+@media (prefers-reduced-motion: reduce) {
+  .lux .hero-wrap--scroll { height: auto; }
+  .lux .hero-film, .lux .hslider--scroll .is-active .hslide__cta { animation: none; }
+}

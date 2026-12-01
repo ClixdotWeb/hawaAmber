@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "Order" ADD COLUMN "offerDiscount" INTEGER NOT NULL DEFAULT 0;

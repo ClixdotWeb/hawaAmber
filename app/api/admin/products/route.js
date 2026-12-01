@@ -3,7 +3,7 @@ export const dynamic = 'force-dynamic';
 import { prisma } from '@/lib/prisma';
 import { ok, route, readJson, ApiError } from '@/lib/http';
 import { requireAdmin } from '@/lib/auth';
-import { parseProductBody, adminProductSummary, refreshStorefront, pageParams, actorOf } from '@/lib/admin';
+import { parseProductBody, assignSkus, withTypeCategory, adminProductSummary, refreshStorefront, pageParams, actorOf } from '@/lib/admin';
 import { PRODUCT_TYPES } from '@/lib/format';
 
 // GET /api/admin/products?q=&type=&status=active|inactive|featured|bestseller|outofstock&page=
@@ -41,11 +41,13 @@ export const POST = route(async (req) => {
   const admin = await requireAdmin();
   const { data, categoryIds, variants, images } = parseProductBody(await readJson(req));
   if (await prisma.product.findUnique({ where: { slug: data.slug } })) throw new ApiError('Another product already uses this URL (slug).', 409, { field: 'slug' });
+  await assignSkus(variants);
+  const catIds = await withTypeCategory(categoryIds, data.productType);
   const product = await prisma.$transaction(async (tx) => {
     const created = await tx.product.create({
       data: {
         ...data,
-        categories: { connect: categoryIds.map((id) => ({ id })) },
+        categories: { connect: catIds.map((id) => ({ id })) },
         variants: { create: variants.map(({ id, originalStock, ...v }) => v) },
         images: { create: images.map((im, i) => ({ ...im, sortOrder: i })) },
       },

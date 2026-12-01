@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Minus, Plus, Truck } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { useToast } from '@/context/ToastContext';
-import { formatINR, VARIANT_TYPES } from '@/lib/format';
+import { formatINR, min20mlText, VARIANT_TYPES } from '@/lib/format';
 import { pushRecent } from '@/lib/recent';
 import { waLink } from '@/lib/whatsapp';
 import WishlistButton from './WishlistButton';
@@ -111,6 +111,8 @@ export default function ProductPurchase({ product, initialVariantId, initialQty 
       )) : null}
 
       <div className="row row--between">{stockLine}{v.sku ? <span className="muted small">SKU {v.sku}</span> : null}</div>
+
+      {perks.min20ml > 1 && v.is20ml ? <p className="pdp__perk" role="note">{min20mlText(perks.min20ml)}</p> : null}
 
       <div className="buy-row">
         <div className="qty" aria-label="Quantity">

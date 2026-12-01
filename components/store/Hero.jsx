@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
+import HeroScroll from './HeroScroll';
 
 const INTERVAL = 6000;
 const pad = (n) => String(n).padStart(2, '0');
@@ -27,9 +28,9 @@ export default function Hero({ slides, fallback }) {
   }, [i, n, paused, go]);
 
   return (
-    <div className="container hero-wrap">
+    <div className="container hero-wrap hero-wrap--scroll">
       <section
-        className="hslider"
+        className="hslider hslider--scroll"
         aria-roledescription="carousel"
         aria-label="Featured"
         onMouseEnter={() => setPaused(true)}
@@ -44,6 +45,7 @@ export default function Hero({ slides, fallback }) {
           touch.current = null;
         }}
       >
+        <HeroScroll />
         {list.map((s, n2) => {
           const active = n2 === i;
           const hasText = Boolean(s.title || s.eyebrow || s.description);
@@ -60,15 +62,8 @@ export default function Hero({ slides, fallback }) {
               {s.image && hasText ? <div className="hslide__shade" /> : null}
               {!hasText && s.ctaLink ? <Link className="hslide__link" href={s.ctaLink} tabIndex={active ? 0 : -1} aria-label={s.ctaText || 'Shop now'} /> : null}
               {hasText ? (
-                /* editorial layout: giant wordmark (eyebrow) between hairlines · tagline (description) top-right ·
-                   title + button bottom-left · collection links bottom-right */
+                /* only the button is shown over the film; the title stays for screen readers and search engines (page h1) */
                 <div className="hslide__content">
-                  {s.eyebrow ? (
-                    <div className="hslide__mark-row">
-                      <span className="hslide__eyebrow" style={{ '--len': Math.max(s.eyebrow.length, 6) }}>{s.eyebrow}</span>
-                    </div>
-                  ) : null}
-                  {s.description ? <p className="hslide__sub"><span>{s.description}</span></p> : null}
                   <div className="hslide__lead">
                     {s.title ? (n2 === 0 ? <h1 className="hslide__title">{s.title}</h1> : <h2 className="hslide__title">{s.title}</h2>) : null}
                     {s.ctaText && s.ctaLink ? (

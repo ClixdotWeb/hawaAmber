@@ -3,7 +3,7 @@ export const dynamic = 'force-dynamic';
 import { prisma } from '@/lib/prisma';
 import { ok, route, readJson, ApiError } from '@/lib/http';
 import { requireAdmin } from '@/lib/auth';
-import { parseProductBody, refreshStorefront, actorOf } from '@/lib/admin';
+import { parseProductBody, assignSkus, withTypeCategory, refreshStorefront, actorOf } from '@/lib/admin';
 import { deleteIfUnreferenced } from '@/lib/file-storage';
 
 const fullInclude = {
@@ -30,16 +30,27 @@ export const PUT = route(async (req, { params }) => {
   const slugOwner = await prisma.product.findUnique({ where: { slug: data.slug }, select: { id: true } });
   if (slugOwner && slugOwner.id !== id) throw new ApiError('Another product already uses this URL (slug).', 409, { field: 'slug' });
 
+  await assignSkus(variants, id);
+  const catIds = await withTypeCategory(categoryIds, data.productType);
+
   const existingById = Object.fromEntries(current.variants.map((v) => [v.id, v]));
   const keepIds = new Set(variants.filter((v) => v.id && existingById[v.id]).map((v) => v.id));
   const actor = actorOf(admin);
 
   await prisma.$transaction(async (tx) => {
-    await tx.product.update({ where: { id }, data: { ...data, categories: { set: categoryIds.map((cid) => ({ id: cid })) } } });
+    await tx.product.update({ where: { id }, data: { ...data, categories: { set: catIds.map((cid) => ({ id: cid })) } } });
 
     // Remove variants dropped from the form first (frees their SKU / label for reuse)
     const removed = current.variants.filter((v) => !keepIds.has(v.id)).map((v) => v.id);
     if (removed.length) await tx.productVariant.deleteMany({ where: { id: { in: removed } } });
+
+    // Labels and SKUs are unique: park the ones that change first, so sizes can swap them
+    for (const v of variants) {
+      const prev = v.id && existingById[v.id];
+      if (prev && (prev.label !== v.label || prev.sku !== v.sku)) {
+        await tx.productVariant.update({ where: { id: v.id }, data: { label: `~${v.id}`, sku: `~${v.id}` } });
+      }
+    }
 
     for (const v of variants) {
       const { id: vid, stock, originalStock, ...fields } = v;
