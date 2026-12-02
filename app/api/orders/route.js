@@ -33,7 +33,7 @@ export const POST = route(async (req) => {
         order = await prisma.order.update({ where: { id: order.id }, data: { razorpayOrderId: rzp.id }, include: orderInclude });
       } catch (err) {
         console.error('[orders] Razorpay order creation failed:', err?.error?.description || err.message);
-        throw new ApiError('We could not start the online payment. Please try again or choose Cash on Delivery.', 502);
+        throw new ApiError('We could not start the online payment. Please try again in a few minutes, or contact us on WhatsApp.', 502);
       }
     }
     return ok({ order: publicOrder(order), accessKey: order.accessKey, payment: razorpayPayload(order) }, duplicate ? 200 : 201);

@@ -34,12 +34,14 @@ export default function ProductPurchase({ product, initialVariantId, initialQty 
     return () => document.body.classList.remove('has-sticky-buy');
   }, []);
 
-  // group options by variant type (Perfume Spray / Attar / Car Perfume …), keeping catalogue order
+  // group options by variant type (Perfume Spray / Attar / Car Perfume …), keeping catalogue order.
+  // The 20 ml perfume is sold as the Combo (any 4), so it gets its own group instead of sitting with the sprays.
   const groups = useMemo(() => {
     const out = [];
     for (const x of product.variants) {
-      let g = out.find((o) => o.type === x.type);
-      if (!g) out.push((g = { type: x.type, items: [] }));
+      const type = x.is20ml ? 'COMBO_20' : x.type;
+      let g = out.find((o) => o.type === type);
+      if (!g) out.push((g = { type, label: x.is20ml ? 'Combo · 20 ml' : VARIANT_TYPES[x.type], items: [] }));
       g.items.push(x);
     }
     return out;
@@ -89,8 +91,8 @@ export default function ProductPurchase({ product, initialVariantId, initialQty 
       </div>
 
       {!single ? groups.map((g) => (
-        <div className="vgroup" key={g.type} role="radiogroup" aria-label={VARIANT_TYPES[g.type] || 'Size'}>
-          <div className="vgroup__label"><span>{groups.length > 1 ? VARIANT_TYPES[g.type] : 'Size'}</span>{g.items.some((x) => x.id === v.id) ? <span>{v.label}</span> : null}</div>
+        <div className="vgroup" key={g.type} role="radiogroup" aria-label={g.label || 'Size'}>
+          <div className="vgroup__label"><span>{groups.length > 1 ? g.label : 'Size'}</span>{g.items.some((x) => x.id === v.id) ? <span>{v.label}</span> : null}</div>
           <div className="vgroup__opts">
             {g.items.map((x) => (
               <button

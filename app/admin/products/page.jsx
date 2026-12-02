@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Trash2, Plus, Search, LayoutGrid, List, Star, Flame, Pencil } from 'lucide-react';
+import { Trash2, Plus, Search, LayoutGrid, List, Star, Flame, Pencil, Upload } from 'lucide-react';
 import { api } from '@/lib/api-client';
 import { formatINR, PRODUCT_TYPES, GENDERS } from '@/lib/format';
 import { PageHead, Switch, Pager, useList, Notice } from '@/components/admin/ui';
@@ -61,6 +61,7 @@ export default function AdminProducts() {
   return (
     <>
       <PageHead title="Products" sub={data ? `${data.total} products in your catalogue` : 'Manage your catalogue'}>
+        <Link className="btn btn--ghost" href="/admin/products/import"><Upload size={16} /> Import</Link>
         <Link className="btn" href="/admin/products/new"><Plus size={16} /> Add product</Link>
       </PageHead>
       <Notice msg={msg} />
