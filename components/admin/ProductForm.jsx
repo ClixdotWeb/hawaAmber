@@ -18,6 +18,8 @@ const PRESETS = {
 // SKU, ml and size type are not asked for: the SKU and ml come from the server, the type from the size's name
 const TYPE_FOR = { PERFUME: 'SPRAY', BODY_LOTION: 'LOTION' };
 const typeOf = (label, productType) => (/attar/i.test(label) ? 'ATTAR' : /car perfume/i.test(label) ? 'CAR_PERFUME' : TYPE_FOR[productType] || 'STANDARD');
+// admin wording only: one fragrance oil is sold as a spray, an attar and a car perfume (the store still says "Perfume")
+const TYPE_NAME = { PERFUME: 'Fragrance — Perfume, Attar & Car perfume' };
 const SHOWN_ON = { SPRAY: 'Perfumes', ATTAR: 'Attar', CAR_PERFUME: 'Car Perfume', LOTION: 'Body Lotion' };
 const blankVariant = (productType) => ({ key: Math.random().toString(36).slice(2), label: '', type: TYPE_FOR[productType] || 'STANDARD', sizeMl: '', sku: '', price: '', compareAtPrice: '', stock: 0, isActive: true });
 
@@ -114,7 +116,7 @@ export default function ProductForm({ productId }) {
             <div className="grid-form">
               <div className="field span-8"><label htmlFor="pname">Product name</label><input id="pname" className="input" value={p.name} onChange={set('name')} required /></div>
               <div className="field span-4"><label htmlFor="ptype">Product type</label>
-                <select id="ptype" className="select" value={p.productType} onChange={setProductType}>{Object.entries(PRODUCT_TYPES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+                <select id="ptype" className="select" value={p.productType} onChange={setProductType}>{Object.entries(PRODUCT_TYPES).map(([k, l]) => <option key={k} value={k}>{TYPE_NAME[k] || l}</option>)}</select>
               </div>
               <div className="field span-12"><label htmlFor="pslug">URL</label>
                 <div className="input-group"><span className="input-group__addon">/product/</span><input id="pslug" className="input" value={p.slug} onChange={(e) => { setSlugTouched(true); set('slug')(e); }} /></div>
