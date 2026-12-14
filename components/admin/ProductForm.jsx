@@ -104,7 +104,11 @@ export default function ProductForm({ productId }) {
     }
   };
 
-  const groups = [['type', 'Product line'], ['family', 'Fragrance family'], ['format', 'Format (lists matching variants)']];
+  // The product line and the Attar / Car Perfume pages follow from the product type and sizes, so only the fragrance
+  // family and extra pages are ticked by hand. A perfume reaches the Combo through its 20 ml size, so it is not offered there.
+  const ownLine = { PERFUME: 'perfume', BODY_LOTION: 'body-lotion', BAKHOOR: 'bakhoor', BAKHOOR_BURNER: 'bakhoor-burner', GIFT: 'gift', COMBO: 'combo' }[p.productType];
+  const extraPages = cats.filter((c) => (p.productType === 'PERFUME' ? ['gift'] : ['gift', 'combo']).includes(c.slug) && c.slug !== ownLine);
+  const groups = [['Fragrance family', cats.filter((c) => c.kind === 'family')], ['Also show in', extraPages]];
 
   return (
     <form onSubmit={save}>
@@ -152,11 +156,10 @@ export default function ProductForm({ productId }) {
           </section>
           <section className="panel stack">
             <div className="panel__title" style={{ marginBottom: 0 }}><h2>Categories</h2><Link className="hint" href="/admin/categories">Manage</Link></div>
-            {groups.map(([kind, title]) => {
-              const list = cats.filter((c) => c.kind === kind);
+            {groups.map(([title, list]) => {
               if (!list.length) return null;
               return (
-                <div key={kind} className="side-group">
+                <div key={title} className="side-group">
                   <span className="label">{title}</span>
                   {list.map((c) => (
                     <label key={c.id} className="check">
@@ -164,7 +167,7 @@ export default function ProductForm({ productId }) {
                       <span>{c.name}{!c.isVisible ? <span className="hint"> (hidden)</span> : null}</span>
                     </label>
                   ))}
-                  {kind === 'format' ? <p className="hint" style={{ margin: '8px 0 0' }}>Formats list products automatically by size type; ticking is optional.</p> : null}
+                  {title === 'Also show in' ? <p className="hint" style={{ margin: '8px 0 0' }}>The product is already on its own page and, by its sizes, on the Attar, Car Perfume and Combo pages. Tick to show it on another page too.</p> : null}
                 </div>
               );
             })}
