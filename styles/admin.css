@@ -509,3 +509,7 @@ a.kpi--dark:hover { border-color: var(--a-text); }
 .dl--split dd.is-warn { color: var(--a-warn); }
 @media (max-width: 640px) { .todo { margin: 0 -16px -16px; } .todo__row { padding: 12px 16px; } .stat { padding: 14px 16px 12px; } }
 @media (max-width: 640px) { .hide-sm { display: none; } }
+
+/* product photos: each photo with its "shown for" choice underneath */
+.img-cell { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.img-cell__for { height: 32px; padding: 0 28px 0 10px; font-size: 0.75rem; background-position: right 10px center; }

@@ -11,7 +11,7 @@ import { productReviews } from '@/lib/reviews';
 import { storeWhatsApp } from '@/lib/whatsapp';
 import { COMBO_SCOPE, PERFUME_SCOPE, formatScope, getProductBySlug, getRelatedProducts, inScope, isAvailable } from '@/lib/catalog';
 import { getSettings } from '@/lib/settings';
-import { GENDERS, PRODUCT_TYPES, VARIANT_TYPES, formatINR, is20ml, tintFor } from '@/lib/format';
+import { GENDERS, PRODUCT_TYPES, VARIANT_TYPES, formatINR, is20ml, isPhotoOf as photoOf, tintFor } from '@/lib/format';
 
 export async function generateMetadata({ params }) {
   const p = await getProductBySlug((await params).slug);
@@ -48,7 +48,7 @@ export default async function ProductPage({ params, searchParams }) {
   const variants = formatView ? byFormat : product.variants;
   // initial variant: ?variant=id, else the size in the lead photo (the one on the shop card) when it can be bought
   // or nothing can, else first in-stock, else first
-  const isPhotoOf = (im, v) => (im?.alt || '').endsWith(` — ${v.label}`);
+  const isPhotoOf = (im, v) => photoOf(im, v);
   const formatImage = formatView ? product.images.find((im) => variants.some((v) => isPhotoOf(im, v))) : null;
   const leadImage = formatView ? formatImage : product.images[0];
   const photoVariant = variants.find((v) => isPhotoOf(leadImage, v));

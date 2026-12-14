@@ -4,15 +4,20 @@ import { useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import ProductImage from './ProductImage';
-
-// Image whose alt ends with " — <variant label>" (set by scripts/product-photos.js), or -1.
-const indexForLabel = (images, label) => (label ? images.findIndex((im) => (im.alt || '').endsWith(` — ${label}`)) : -1);
+import { isPhotoOf } from '@/lib/format';
 
 // Only the photos of the selected variant's type (Spray / Attar / Car Perfume) are shown, plus untagged photos
 // (e.g. admin uploads). When the type has no photo of its own, every photo is shown.
 export default function ProductGallery({ images: all, variants = [], name, typeLabel, initialLabel }) {
   const typeOf = (label) => variants.find((v) => v.label === label)?.type || '';
-  const imageType = (im) => variants.find((v) => (im.alt || '').endsWith(` — ${v.label}`))?.type || '';
+  const imageType = (im) => variants.find((v) => isPhotoOf(im, v))?.type || '';
+  // the photo of exactly that size first, else one made for its format (Perfume / Attar / Car Perfume), or -1
+  const indexForLabel = (list, label) => {
+    const v = variants.find((x) => x.label === label);
+    if (!v) return -1;
+    const exact = list.findIndex((im) => (im.alt || '').endsWith(` — ${label}`));
+    return exact >= 0 ? exact : list.findIndex((im) => isPhotoOf(im, v));
+  };
   const [type, setType] = useState(() => typeOf(initialLabel));
   const images = useMemo(() => {
     const own = all.filter((im) => imageType(im) === type);
@@ -35,6 +40,7 @@ export default function ProductGallery({ images: all, variants = [], name, typeL
   useEffect(() => {
     if (want === null) return;
     setI(Math.max(0, indexForLabel(images, want)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [images, want]);
   if (!images.length) {
     return <div className="gallery gallery--single"><div className="gallery__main"><ProductImage name={name} typeLabel={typeLabel} /></div></div>;

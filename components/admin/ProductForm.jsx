@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Plus, Trash2, ArrowUp, ArrowDown, ExternalLink } from 'lucide-react';
 import { api } from '@/lib/api-client';
-import { PRODUCT_TYPES, GENDERS } from '@/lib/format';
+import { PRODUCT_TYPES, GENDERS, PHOTO_TAGS, photoTag } from '@/lib/format';
 import { GalleryField, Switch, Notice } from './ui';
 
 const PRESETS = {
@@ -17,6 +17,8 @@ const PRESETS = {
 // SKU, ml and size type are not asked for: the SKU and ml come from the server, the type from the size's name
 const TYPE_FOR = { PERFUME: 'SPRAY', BODY_LOTION: 'LOTION' };
 const typeOf = (label, productType) => (/attar/i.test(label) ? 'ATTAR' : /car perfume/i.test(label) ? 'CAR_PERFUME' : TYPE_FOR[productType] || 'STANDARD');
+// which sizes a photo is shown for, chosen under each photo (stored as the end of its alt text)
+const PHOTO_FOR = { PERFUME: ['SPRAY', 'ATTAR', 'CAR_PERFUME'], BODY_LOTION: ['LOTION'] };
 const SHOWN_ON = { SPRAY: 'Perfumes', ATTAR: 'Attar', CAR_PERFUME: 'Car Perfume', LOTION: 'Body Lotion' };
 const blankVariant = (productType) => ({ key: Math.random().toString(36).slice(2), label: '', type: TYPE_FOR[productType] || 'STANDARD', sizeMl: '', sku: '', price: '', compareAtPrice: '', stock: 0, isActive: true });
 
@@ -125,7 +127,25 @@ export default function ProductForm({ productId }) {
 
           <section className="panel">
             <div className="panel__title"><h2>Images</h2></div>
-            <GalleryField images={p.images} onChange={(images) => setP((x) => ({ ...x, images }))} />
+            <GalleryField
+              images={p.images}
+              onChange={(images) => setP((x) => ({ ...x, images }))}
+              extra={PHOTO_FOR[p.productType] ? (im, i) => {
+                const tag = photoTag(im.alt);
+                // older photos are tagged with one size ("100 ml"): show them under that size's format
+                const sized = p.variants.find((v) => v.label === tag);
+                const value = Object.values(PHOTO_TAGS).includes(tag) ? tag : sized ? PHOTO_TAGS[sized.type] || tag : '';
+                const setTag = (t) => setP((x) => ({ ...x, images: x.images.map((m, n) => (n === i ? { ...m, alt: t ? `${x.name} — ${t}` : x.name } : m)) }));
+                return (
+                  <select className="select img-cell__for" value={value} onChange={(e) => setTag(e.target.value)} aria-label="Show this photo for">
+                    <option value="">All sizes</option>
+                    {PHOTO_FOR[p.productType].map((t) => <option key={t} value={PHOTO_TAGS[t]}>{PHOTO_TAGS[t]}</option>)}
+                    {value && !Object.values(PHOTO_TAGS).includes(value) ? <option value={value}>{value}</option> : null}
+                  </select>
+                );
+              } : undefined}
+            />
+            {PHOTO_FOR[p.productType] ? <p className="hint" style={{ margin: '8px 0 0' }}>Under each photo choose where it shows: Perfume, Attar or Car Perfume. “All sizes” shows it everywhere.</p> : null}
           </section>
 
         </div>

@@ -208,7 +208,8 @@ export function ImageField({ value, onChange, label = 'Image', aspect = '4 / 3',
 }
 
 /** Multiple ordered images (product gallery). First image is the main one. */
-export function GalleryField({ images, onChange }) {
+// extra(image, index): optional control shown under each photo (e.g. which sizes the photo is for)
+export function GalleryField({ images, onChange, extra }) {
   const ref = useRef(null);
   const [busy, setBusy] = useState(0);
   const [err, setErr] = useState('');
@@ -238,7 +239,8 @@ export function GalleryField({ images, onChange }) {
     <div className="stack stack--sm">
       <div className="img-grid">
         {images.map((im, i) => (
-          <div className="img-item" key={im.url}>
+          <div className="img-cell" key={im.url}>
+          <div className="img-item">
             <img src={im.url} alt={im.alt || ''} />
             {i === 0 ? <span className="pill pill--dark img-item__main"><Star size={11} /> Main</span> : null}
             <div className="img-item__bar">
@@ -246,6 +248,8 @@ export function GalleryField({ images, onChange }) {
               <button type="button" onClick={() => move(i, 1)} disabled={i === images.length - 1} aria-label="Move later"><ArrowDown size={14} /></button>
               <button type="button" onClick={() => onChange(images.filter((_, n) => n !== i))} aria-label="Remove image"><Trash2 size={14} /></button>
             </div>
+          </div>
+          {extra ? extra(im, i) : null}
           </div>
         ))}
         {images.length < 12 ? (
