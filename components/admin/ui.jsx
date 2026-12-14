@@ -208,8 +208,8 @@ export function ImageField({ value, onChange, label = 'Image', aspect = '4 / 3',
 }
 
 /** Multiple ordered images (product gallery). First image is the main one. */
-// extra(image, index): optional control shown under each photo (e.g. which sizes the photo is for)
-export function GalleryField({ images, onChange, extra }) {
+// showMain: mark the first photo as the main one (off when these photos are not the first of the product)
+export function GalleryField({ images, onChange, showMain = true }) {
   const ref = useRef(null);
   const [busy, setBusy] = useState(0);
   const [err, setErr] = useState('');
@@ -239,17 +239,14 @@ export function GalleryField({ images, onChange, extra }) {
     <div className="stack stack--sm">
       <div className="img-grid">
         {images.map((im, i) => (
-          <div className="img-cell" key={im.url}>
-          <div className="img-item">
+          <div className="img-item" key={im.url}>
             <img src={im.url} alt={im.alt || ''} />
-            {i === 0 ? <span className="pill pill--dark img-item__main"><Star size={11} /> Main</span> : null}
+            {i === 0 && showMain ? <span className="pill pill--dark img-item__main"><Star size={11} /> Main</span> : null}
             <div className="img-item__bar">
               <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move earlier"><ArrowUp size={14} /></button>
               <button type="button" onClick={() => move(i, 1)} disabled={i === images.length - 1} aria-label="Move later"><ArrowDown size={14} /></button>
               <button type="button" onClick={() => onChange(images.filter((_, n) => n !== i))} aria-label="Remove image"><Trash2 size={14} /></button>
             </div>
-          </div>
-          {extra ? extra(im, i) : null}
           </div>
         ))}
         {images.length < 12 ? (

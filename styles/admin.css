@@ -510,6 +510,8 @@ a.kpi--dark:hover { border-color: var(--a-text); }
 @media (max-width: 640px) { .todo { margin: 0 -16px -16px; } .todo__row { padding: 12px 16px; } .stat { padding: 14px 16px 12px; } }
 @media (max-width: 640px) { .hide-sm { display: none; } }
 
-/* product photos: each photo with its "shown for" choice underneath */
-.img-cell { display: grid; gap: 6px; align-content: start; min-width: 0; }
-.img-cell__for { height: 32px; padding: 0 28px 0 10px; font-size: 0.75rem; background-position: right 10px center; }
+/* product photos sorted by format (Perfume / Attar / Car Perfume / All sizes) */
+.photo-tabs { margin-bottom: 0; }
+.photo-tabs button { height: 36px; font-size: 0.8125rem; }
+.photo-tabs .n { min-width: 26px; height: 24px; }
+.photo-tabs__hint { margin: 2px 0 6px; }
