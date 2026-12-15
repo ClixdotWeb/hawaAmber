@@ -1,15 +1,16 @@
 'use client';
 
 import { useState } from 'react';
-import { PHOTO_TAGS, photoTag } from '@/lib/format';
+import { COMBO_TAG, PHOTO_TAGS, isComboSize, photoTag } from '@/lib/format';
 import { GalleryField } from './ui';
 
 // One tab of photos per way the fragrance is sold, then the photos shared by every size.
 // A photo's tab is stored at the end of its alt text ("ROSE OUD — Attar"); see isPhotoOf in lib/format.js.
 const GROUPS = [
-  { key: 'Perfume', type: 'SPRAY', hint: 'Shown on the Perfumes and Combo pages, and when a spray size is picked.' },
+  { key: 'Perfume', type: 'SPRAY', hint: 'Shown on the Perfumes page, and when 100, 50 or 30 ml is picked. Also on the Combo page when it has no photos of its own.' },
   { key: 'Attar', type: 'ATTAR', hint: 'Shown on the Attar page, and when an attar size is picked.' },
   { key: 'Car Perfume', type: 'CAR_PERFUME', hint: 'Shown on the Car Perfume page, and when the car perfume is picked.' },
+  { key: COMBO_TAG, type: 'COMBO', hint: 'Shown on the Combo page, and when the 20 ml bottle is picked.' },
   { key: '', type: '', label: 'All sizes', hint: 'Shown with every size, after the photos made for it.' },
 ];
 
@@ -19,8 +20,9 @@ export default function FormatPhotos({ name, images, variants, onChange }) {
   // photos tagged with one size by the original catalogue ("100 ml") belong to that size's format
   const groupOf = (im) => {
     const t = photoTag(im.alt);
-    if (Object.values(PHOTO_TAGS).includes(t)) return t;
+    if (t === COMBO_TAG || Object.values(PHOTO_TAGS).includes(t)) return t;
     const v = variants.find((x) => x.label === t);
+    if (v && isComboSize(v)) return COMBO_TAG;
     return v && PHOTO_TAGS[v.type] ? PHOTO_TAGS[v.type] : '';
   };
   const inTab = images.filter((im) => groupOf(im) === tab);

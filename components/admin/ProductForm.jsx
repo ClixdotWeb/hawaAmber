@@ -5,12 +5,13 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Plus, Trash2, ArrowUp, ArrowDown, ExternalLink } from 'lucide-react';
 import { api } from '@/lib/api-client';
-import { PRODUCT_TYPES, GENDERS } from '@/lib/format';
+import { PRODUCT_TYPES, GENDERS, isComboSize } from '@/lib/format';
 import { GalleryField, Switch, Notice } from './ui';
 import FormatPhotos from './FormatPhotos';
 
 const PRESETS = {
-  PERFUME: ['100 ml', '50 ml', '30 ml', '20 ml'],
+  PERFUME: ['100 ml', '50 ml', '30 ml'],
+  COMBO: ['20 ml'],
   ATTAR: ['12 ml Attar', '6 ml Attar'],
   CAR: ['12 ml Car Perfume'],
   BODY_LOTION: ['12 ml', '6 ml', '3 ml'],
@@ -184,6 +185,7 @@ export default function ProductForm({ productId }) {
                 <button type="button" className="btn btn--ghost btn--sm" onClick={() => addPreset('PERFUME')}>+ Perfume sizes</button>
                 <button type="button" className="btn btn--ghost btn--sm" onClick={() => addPreset('ATTAR')}>+ Attar sizes</button>
                 <button type="button" className="btn btn--ghost btn--sm" onClick={() => addPreset('CAR')}>+ Car perfume</button>
+                <button type="button" className="btn btn--ghost btn--sm" onClick={() => addPreset('COMBO')}>+ Combo (20 ml)</button>
               </>
             ) : null}
             {p.productType === 'BODY_LOTION' ? <button type="button" className="btn btn--ghost btn--sm" onClick={() => addPreset('BODY_LOTION')}>+ Lotion sizes</button> : null}
@@ -200,7 +202,7 @@ export default function ProductForm({ productId }) {
                     <td>
                       <input className="input" value={v.label} onChange={(e) => setLabel(i, e.target.value)} placeholder="e.g. 50 ml, 6 ml Attar, Pack of 4" aria-label="Size" required />
                     </td>
-                    <td className="var-table__page">{SHOWN_ON[v.type] || PRODUCT_TYPES[p.productType]}</td>
+                    <td className="var-table__page">{p.productType === 'PERFUME' && isComboSize(v) ? 'Combo' : SHOWN_ON[v.type] || PRODUCT_TYPES[p.productType]}</td>
                     <td><input className="input stock-input" inputMode="numeric" value={v.price} onChange={(e) => setVar(i, 'price', e.target.value.replace(/\D/g, ''))} aria-label="Price" required /></td>
                     <td><input className="input stock-input" inputMode="numeric" value={v.compareAtPrice} onChange={(e) => setVar(i, 'compareAtPrice', e.target.value.replace(/\D/g, ''))} placeholder="—" aria-label="Original price (optional)" /></td>
                     <td><input className={`input stock-input${v.originalStock !== undefined && Number(v.stock) !== v.originalStock ? ' is-dirty' : ''}`} inputMode="numeric" value={v.stock} onChange={(e) => setVar(i, 'stock', e.target.value.replace(/\D/g, ''))} aria-label="Stock" /></td>

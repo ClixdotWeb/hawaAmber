@@ -11,7 +11,7 @@ import { productReviews } from '@/lib/reviews';
 import { storeWhatsApp } from '@/lib/whatsapp';
 import { COMBO_SCOPE, PERFUME_SCOPE, formatScope, getProductBySlug, getRelatedProducts, inScope, isAvailable } from '@/lib/catalog';
 import { getSettings } from '@/lib/settings';
-import { GENDERS, PRODUCT_TYPES, VARIANT_TYPES, formatINR, is20ml, isPhotoOf as photoOf, tintFor } from '@/lib/format';
+import { GENDERS, PRODUCT_TYPES, VARIANT_TYPES, formatINR, is20ml, isPhotoOf as photoOf, photoFor, photoRank, tintFor } from '@/lib/format';
 
 export async function generateMetadata({ params }) {
   const p = await getProductBySlug((await params).slug);
@@ -49,7 +49,7 @@ export default async function ProductPage({ params, searchParams }) {
   // initial variant: ?variant=id, else the size in the lead photo (the one on the shop card) when it can be bought
   // or nothing can, else first in-stock, else first
   const isPhotoOf = (im, v) => photoOf(im, v);
-  const formatImage = formatView ? product.images.find((im) => variants.some((v) => isPhotoOf(im, v))) : null;
+  const formatImage = formatView ? (comboView ? photoFor(product.images, variants[0]) : product.images.find((im) => variants.some((v) => isPhotoOf(im, v)))) : null;
   const leadImage = formatView ? formatImage : product.images[0];
   const photoVariant = variants.find((v) => isPhotoOf(leadImage, v));
   const usePhotoVariant = photoVariant && (isAvailable(photoVariant) || !variants.some(isAvailable));
@@ -59,7 +59,9 @@ export default async function ProductPage({ params, searchParams }) {
   const formatSlug = !formatView ? '' : comboView ? 'combo' : isSpray ? 'perfume' : VARIANT_TYPES[format].toLowerCase().replace(/\s+/g, '-');
   const eyebrowType = formatView && !isSpray ? VARIANT_TYPES[format] : PRODUCT_TYPES[product.productType];
   // the combo view shows only the photo of its own bottle (when there is one)
-  const galleryImages = comboView && formatImage ? product.images.filter((im) => variants.some((v) => isPhotoOf(im, v))) : product.images;
+  const galleryImages = comboView && formatImage
+    ? product.images.filter((im) => isPhotoOf(im, variants[0])).sort((a, b) => photoRank(b, variants[0]) - photoRank(a, variants[0]))
+    : product.images;
 
   const family = product.categories.find((c) => c.kind === 'family');
   const type = product.categories.find((c) => c.kind === 'type');
@@ -94,7 +96,7 @@ export default async function ProductPage({ params, searchParams }) {
       </nav>
 
       <div className="pdp">
-        <div style={{ '--tint': tintFor(family?.slug, product.productType) }}><ProductGallery images={galleryImages} variants={product.variants.map((v) => ({ label: v.label, type: v.type }))} name={product.name} typeLabel={PRODUCT_TYPES[product.productType]} initialLabel={initial.label} /></div>
+        <div style={{ '--tint': tintFor(family?.slug, product.productType) }}><ProductGallery images={galleryImages} variants={product.variants.map((v) => ({ label: v.label, type: v.type, sizeMl: v.sizeMl }))} name={product.name} typeLabel={PRODUCT_TYPES[product.productType]} initialLabel={initial.label} /></div>
         <div className="pdp__info">
           <div className="stack stack--sm">
             <span className="eyebrow">{[eyebrowType, comboView ? variants[0].label : '', family?.name, GENDERS[product.gender]].filter(Boolean).join(' · ')}</span>

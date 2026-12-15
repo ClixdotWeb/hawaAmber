@@ -4,19 +4,26 @@ import { useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import ProductImage from './ProductImage';
-import { isPhotoOf } from '@/lib/format';
+import { COMBO_TAG, isComboSize, isPhotoOf, photoFor, photoTag } from '@/lib/format';
 
 // Only the photos of the selected variant's type (Spray / Attar / Car Perfume) are shown, plus untagged photos
 // (e.g. admin uploads). When the type has no photo of its own, every photo is shown.
 export default function ProductGallery({ images: all, variants = [], name, typeLabel, initialLabel }) {
-  const typeOf = (label) => variants.find((v) => v.label === label)?.type || '';
-  const imageType = (im) => variants.find((v) => isPhotoOf(im, v))?.type || '';
+  // photo groups: the format of a size (Spray / Attar / Car Perfume), with the 20 ml Combo bottle as its own group
+  const groupOfVariant = (v) => (isComboSize(v) ? 'COMBO' : v.type);
+  const typeOf = (label) => { const v = variants.find((x) => x.label === label); return v ? groupOfVariant(v) : ''; };
+  const imageType = (im) => {
+    if (photoTag(im.alt) === COMBO_TAG) return 'COMBO';
+    const own = variants.find((v) => v.label === photoTag(im.alt));
+    if (own) return groupOfVariant(own);
+    return variants.find((v) => isPhotoOf(im, v))?.type || '';
+  };
   // the photo of exactly that size first, else one made for its format (Perfume / Attar / Car Perfume), or -1
   const indexForLabel = (list, label) => {
     const v = variants.find((x) => x.label === label);
     if (!v) return -1;
     const exact = list.findIndex((im) => (im.alt || '').endsWith(` — ${label}`));
-    return exact >= 0 ? exact : list.findIndex((im) => isPhotoOf(im, v));
+    return exact >= 0 ? exact : list.indexOf(photoFor(list, v));
   };
   const [type, setType] = useState(() => typeOf(initialLabel));
   const images = useMemo(() => {
