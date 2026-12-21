@@ -1,0 +1,11 @@
+node_modules
+.next
+.git
+.gitignore
+README.md
+slaro_backup_data
+*.log
+.env.local
+.env
+scratch
+export_all_data.js
