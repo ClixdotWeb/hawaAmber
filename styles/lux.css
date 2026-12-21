@@ -4321,3 +4321,16 @@ body:has(.lux) .toast--error {
   .lux .hero-wrap--scroll { height: auto; }
   .lux .hero-film, .lux .hslider--scroll .is-active .hslide__cta { animation: none; }
 }
+
+/* desktop header: logo and icons keep their own width, the main links share the space between them (no overlap with many links) */
+@media (min-width: 1025px) {
+  .lux .hdr__main { grid-template-columns: auto minmax(0, 1fr) auto; gap: clamp(16px, 2vw, 32px); }
+  .lux .hdr__primary { justify-content: center; gap: clamp(14px, 1.7vw, 34px); min-width: 0; }
+  .lux .hdr__plink { letter-spacing: 0.1em; }
+  .lux .hdr__actions { margin-left: 0; }
+}
+@media (min-width: 1025px) and (max-width: 1320px) {
+  .lux .hdr__logo img.hdr__emblem { height: 32px; }
+  .lux .hdr__logo img.hdr__name { height: 21px; }
+  .lux .hdr__plink { font-size: 0.68rem; letter-spacing: 0.06em; }
+}
