@@ -8,6 +8,7 @@ import { api } from '@/lib/api-client';
 import { PRODUCT_TYPES, GENDERS, isComboSize } from '@/lib/format';
 import { GalleryField, Switch, Notice } from './ui';
 import FormatPhotos from './FormatPhotos';
+import Select from '@/components/admin/Select';
 
 const PRESETS = {
   PERFUME: ['100 ml', '50 ml', '30 ml'],
@@ -121,7 +122,7 @@ export default function ProductForm({ productId }) {
             <div className="grid-form">
               <div className="field span-8"><label htmlFor="pname">Product name</label><input id="pname" className="input" value={p.name} onChange={set('name')} required /></div>
               <div className="field span-4"><label htmlFor="ptype">Product type</label>
-                <select id="ptype" className="select" value={p.productType} onChange={setProductType}>{Object.entries(PRODUCT_TYPES).map(([k, l]) => <option key={k} value={k}>{TYPE_NAME[k] || l}</option>)}</select>
+                <Select id="ptype" className="select" value={p.productType} onChange={setProductType}>{Object.entries(PRODUCT_TYPES).map(([k, l]) => <option key={k} value={k}>{TYPE_NAME[k] || l}</option>)}</Select>
               </div>
               <div className="field span-12"><label htmlFor="pslug">URL</label>
                 <div className="input-group"><span className="input-group__addon">/product/</span><input id="pslug" className="input" value={p.slug} onChange={(e) => { setSlugTouched(true); set('slug')(e); }} /></div>
@@ -150,10 +151,10 @@ export default function ProductForm({ productId }) {
           </section>
           <section className="panel stack">
             <div className="panel__title" style={{ marginBottom: 0 }}><h2>Gender</h2></div>
-            <select className="select" value={p.gender} onChange={set('gender')} aria-label="Gender">
+            <Select className="select" value={p.gender} onChange={set('gender')} aria-label="Gender">
               <option value="">Not assigned</option>
               {Object.entries(GENDERS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-            </select>
+            </Select>
           </section>
           <section className="panel stack">
             <div className="panel__title" style={{ marginBottom: 0 }}><h2>Categories</h2><Link className="hint" href="/admin/categories">Manage</Link></div>

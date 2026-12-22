@@ -5,6 +5,7 @@ import { Trash2, Plus } from 'lucide-react';
 import { api } from '@/lib/api-client';
 import { formatINR, formatDate } from '@/lib/format';
 import { PageHead, Switch, useList, Modal, Notice } from '@/components/admin/ui';
+import Select from '@/components/admin/Select';
 
 const EMPTY = { code: '', type: 'PERCENT', value: '', minSubtotal: 0, maxDiscount: '', usageLimit: '', startsAt: '', expiresAt: '', isActive: true };
 const toLocal = (d) => (d ? new Date(d).toISOString().slice(0, 10) : '');
@@ -66,7 +67,7 @@ export default function CouponsPage() {
           <form className="stack" onSubmit={save}>
             <div className="grid-form">
               <div className="field span-6"><label htmlFor="cc">Code</label><input id="cc" className="input" value={edit.code} onChange={(e) => set('code')(e.target.value.toUpperCase())} required /></div>
-              <div className="field span-3"><label htmlFor="ct">Type</label><select id="ct" className="select" value={edit.type} onChange={set('type')}><option value="PERCENT">Percent</option><option value="FIXED">Fixed ₹</option></select></div>
+              <div className="field span-3"><label htmlFor="ct">Type</label><Select id="ct" className="select" value={edit.type} onChange={set('type')}><option value="PERCENT">Percent</option><option value="FIXED">Fixed ₹</option></Select></div>
               <div className="field span-3"><label htmlFor="cv">{edit.type === 'PERCENT' ? 'Percent off' : '₹ off'}</label><input id="cv" className="input" inputMode="numeric" value={edit.value} onChange={(e) => set('value')(e.target.value.replace(/\D/g, ''))} required /></div>
               <div className="field span-4"><label htmlFor="cm">Minimum order ₹</label><input id="cm" className="input" inputMode="numeric" value={edit.minSubtotal} onChange={(e) => set('minSubtotal')(e.target.value.replace(/\D/g, ''))} /></div>
               <div className="field span-4"><label htmlFor="cx">Max discount ₹</label><input id="cx" className="input" inputMode="numeric" value={edit.maxDiscount} onChange={(e) => set('maxDiscount')(e.target.value.replace(/\D/g, ''))} placeholder="no cap" /></div>

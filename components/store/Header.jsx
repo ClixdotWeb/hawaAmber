@@ -228,7 +228,6 @@ export default function Header({ categories, storeName, hasGiftBoxes = false }) 
     ...main.map((c) => ({ href: `/products?category=${c.slug}`, label: c.name, active: activeCat === c.slug })),
     ...(bySlug['bakhoor-burner'] ? [{ href: '/products?category=bakhoor-burner', label: 'Burners', active: activeCat === 'bakhoor-burner' }] : []),
     ...EXTRA.map((s) => bySlug[s]).filter(Boolean).map((c) => ({ href: `/products?category=${c.slug}`, label: c.name, active: activeCat === c.slug })),
-    ...(hasGiftBoxes ? [{ href: '/gift-boxes', label: 'Gift Boxes', active: pathname.startsWith('/gift-boxes') }] : []),
   ];
 
   return (

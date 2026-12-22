@@ -6,6 +6,7 @@ import { Plus, Search, Trash2 } from 'lucide-react';
 import { api } from '@/lib/api-client';
 import { formatINR } from '@/lib/format';
 import { PageHead, Switch, useList, Notice } from '@/components/admin/ui';
+import Select from '@/components/admin/Select';
 
 export default function GiftBoxesAdminPage() {
   const [q, setQ] = useState('');
@@ -34,11 +35,11 @@ export default function GiftBoxesAdminPage() {
           <Search size={16} />
           <input className="input" placeholder="Search name or URL" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search gift boxes" />
         </label>
-        <select className="select" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
+        <Select className="select" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
           <option value="">All statuses</option>
           <option value="active">Active</option>
           <option value="inactive">Inactive (hidden)</option>
-        </select>
+        </Select>
         {loading ? <span className="spinner" aria-label="Loading" /> : null}
       </div>
       {error ? <div className="notice notice--error">{error}</div> : null}

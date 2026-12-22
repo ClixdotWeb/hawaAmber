@@ -5,6 +5,7 @@ import { Trash2, Plus } from 'lucide-react';
 import { api } from '@/lib/api-client';
 import { VARIANT_TYPES } from '@/lib/format';
 import { PageHead, Switch, useList, Modal, ImageField, Notice } from '@/components/admin/ui';
+import Select from '@/components/admin/Select';
 
 const KIND = { type: 'Product line', family: 'Fragrance family', format: 'Format' };
 const EMPTY = { name: '', slug: '', kind: 'type', variantType: '', description: '', image: '', isVisible: true, showOnHome: false, sortOrder: 0 };
@@ -86,11 +87,11 @@ export default function CategoriesPage() {
               <div className="field span-6"><label htmlFor="cn">Name</label><input id="cn" className="input" value={edit.name} onChange={set('name')} required /></div>
               <div className="field span-6"><label htmlFor="cs">URL slug</label><input id="cs" className="input" value={edit.slug} onChange={set('slug')} placeholder="auto from name" /></div>
               <div className="field span-6"><label htmlFor="ck">Kind</label>
-                <select id="ck" className="select" value={edit.kind} onChange={set('kind')}>{Object.entries(KIND).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+                <Select id="ck" className="select" value={edit.kind} onChange={set('kind')}>{Object.entries(KIND).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>
               </div>
               {edit.kind === 'format' ? (
                 <div className="field span-6"><label htmlFor="cv">Lists variants of type</label>
-                  <select id="cv" className="select" value={edit.variantType} onChange={set('variantType')} required><option value="">Choose…</option>{Object.entries(VARIANT_TYPES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+                  <Select id="cv" className="select" value={edit.variantType} onChange={set('variantType')} required><option value="">Choose…</option>{Object.entries(VARIANT_TYPES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>
                 </div>
               ) : <div className="field span-6"><label htmlFor="co">Sort order</label><input id="co" className="input" inputMode="numeric" value={edit.sortOrder} onChange={(e) => set('sortOrder')(e.target.value.replace(/\D/g, ''))} /></div>}
               <div className="field span-12"><label htmlFor="cd">Description</label><textarea id="cd" className="textarea" rows={3} value={edit.description} onChange={set('description')} /></div>

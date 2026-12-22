@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api-client';
 import { formatINR, PRODUCT_TYPES, VARIANT_TYPES } from '@/lib/format';
 import { PageHead, Pager, useList, Notice } from '@/components/admin/ui';
+import Select from '@/components/admin/Select';
 
 function Inventory() {
   const sp = useSearchParams();
@@ -63,8 +64,8 @@ function Inventory() {
       <div className="panel">
         <div className="toolbar">
           <input className="input" placeholder="Search product, size or SKU" value={q} onChange={reset(setQ)} aria-label="Search" />
-          <select className="select" value={type} onChange={reset(setType)} aria-label="Product type"><option value="">All types</option>{Object.entries(PRODUCT_TYPES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-          <select className="select" value={filter} onChange={reset(setFilter)} aria-label="Stock filter"><option value="">All stock levels</option><option value="out">Out of stock</option><option value="low">Low stock (≤ 5)</option></select>
+          <Select className="select" value={type} onChange={reset(setType)} aria-label="Product type"><option value="">All types</option>{Object.entries(PRODUCT_TYPES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>
+          <Select className="select" value={filter} onChange={reset(setFilter)} aria-label="Stock filter"><option value="">All stock levels</option><option value="out">Out of stock</option><option value="low">Low stock (≤ 5)</option></Select>
           <span className="row" style={{ gap: 6 }}>
             <input className="input stock-input" style={{ minWidth: 0 }} placeholder="Qty" inputMode="numeric" value={bulk} onChange={(e) => setBulk(e.target.value)} aria-label="Set all shown to" />
             <button className="btn btn--ghost btn--sm" type="button" onClick={applyBulk} title="Fill every row on this page with this quantity (review, then Save)">Fill page</button>

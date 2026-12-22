@@ -7,6 +7,7 @@ import { api } from '@/lib/api-client';
 import { formatINR, PRODUCT_TYPES, GENDERS } from '@/lib/format';
 import { PageHead, Switch, Pager, useList, Notice } from '@/components/admin/ui';
 import ProductImage from '@/components/store/ProductImage';
+import Select from '@/components/admin/Select';
 
 const VIEW_KEY = 'hawa-admin-products-view';
 const priceRange = (p) => (p.minPrice === p.maxPrice ? formatINR(p.minPrice) : `${formatINR(p.minPrice)} – ${formatINR(p.maxPrice)}`);
@@ -78,7 +79,7 @@ export default function AdminProducts() {
           <Search size={16} />
           <input className="input" placeholder="Search name or SKU" value={q} onChange={reset(setQ)} aria-label="Search products" />
         </label>
-        <select className="select" value={status} onChange={reset(setStatus)} aria-label="Status">
+        <Select className="select" value={status} onChange={reset(setStatus)} aria-label="Status">
           <option value="">All statuses</option>
           <option value="active">Active</option>
           <option value="inactive">Inactive (hidden)</option>
@@ -86,7 +87,7 @@ export default function AdminProducts() {
           <option value="bestseller">Best sellers</option>
           <option value="outofstock">Has out-of-stock sizes</option>
           <option value="noimage">Missing images</option>
-        </select>
+        </Select>
         {loading ? <span className="spinner" aria-label="Loading" /> : null}
         <div className="toolbar__end">
           <div className="seg" role="group" aria-label="View">

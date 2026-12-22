@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { formatINR, formatDateTime, ORDER_STATUS, PAYMENT_STATUS, PAYMENT_METHOD } from '@/lib/format';
 import { PageHead, Pager, useList, StatusPill, PayPill } from '@/components/admin/ui';
+import Select from '@/components/admin/Select';
 
 const TABS = ['', 'PENDING', 'PAYMENT_REVIEW', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED', 'PENDING_PAYMENT'];
 
@@ -39,8 +40,8 @@ function AdminOrders() {
       <div className="panel">
         <div className="toolbar">
           <input className="input" placeholder="Order no., name, e-mail or phone" value={q} onChange={reset(setQ)} aria-label="Search orders" />
-          <select className="select" value={payment} onChange={reset(setPayment)} aria-label="Payment status"><option value="">Any payment status</option>{Object.entries(PAYMENT_STATUS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-          <select className="select" value={method} onChange={reset(setMethod)} aria-label="Payment method"><option value="">Any method</option><option value="COD">Cash on Delivery</option><option value="RAZORPAY">Online</option></select>
+          <Select className="select" value={payment} onChange={reset(setPayment)} aria-label="Payment status"><option value="">Any payment status</option>{Object.entries(PAYMENT_STATUS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>
+          <Select className="select" value={method} onChange={reset(setMethod)} aria-label="Payment method"><option value="">Any method</option><option value="COD">Cash on Delivery</option><option value="RAZORPAY">Online</option></Select>
           <label className="row" style={{ gap: 6 }}><span className="hint">From</span><input type="date" className="input" style={{ minWidth: 0 }} value={from} onChange={reset(setFrom)} /></label>
           <label className="row" style={{ gap: 6 }}><span className="hint">To</span><input type="date" className="input" style={{ minWidth: 0 }} value={to} onChange={reset(setTo)} /></label>
           {loading ? <span className="spinner" aria-label="Loading" /> : null}

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { api } from '@/lib/api-client';
 import { formatDateTime } from '@/lib/format';
 import { PageHead, Pager, useList } from '@/components/admin/ui';
+import Select from '@/components/admin/Select';
 
 export default function MessagesPage() {
   const [kind, setKind] = useState('contact');
@@ -22,7 +23,7 @@ export default function MessagesPage() {
       <div className="panel">
         {kind === 'contact' ? (
           <div className="toolbar">
-            <select className="select" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} aria-label="Status"><option value="">Inbox</option><option value="unread">Unread</option><option value="read">Read</option><option value="archived">Archived</option></select>
+            <Select className="select" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} aria-label="Status"><option value="">Inbox</option><option value="unread">Unread</option><option value="read">Read</option><option value="archived">Archived</option></Select>
           </div>
         ) : null}
         {error ? <div className="notice notice--error">{error}</div> : null}

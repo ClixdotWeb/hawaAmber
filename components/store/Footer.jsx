@@ -88,7 +88,6 @@ export default function Footer({ store, categories = [], hasGiftBoxes = false })
                   <Link href={`/products?category=${c.slug}`}>{c.name}</Link>
                 </li>
               ))}
-              {hasGiftBoxes ? <li><Link href="/gift-boxes">Gift Boxes</Link></li> : null}
             </ul>
           </div>
 
