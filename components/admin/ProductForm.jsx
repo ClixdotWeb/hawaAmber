@@ -15,14 +15,15 @@ const PRESETS = {
   COMBO: ['20 ml'],
   ATTAR: ['12 ml Attar', '6 ml Attar'],
   CAR: ['12 ml Car Perfume'],
+  GIFT: ['Gift box'],
   BODY_LOTION: ['12 ml', '6 ml', '3 ml'],
 };
 // SKU, ml and size type are not asked for: the SKU and ml come from the server, the type from the size's name
 const TYPE_FOR = { PERFUME: 'SPRAY', BODY_LOTION: 'LOTION' };
-const typeOf = (label, productType) => (/attar/i.test(label) ? 'ATTAR' : /car perfume/i.test(label) ? 'CAR_PERFUME' : TYPE_FOR[productType] || 'STANDARD');
+const typeOf = (label, productType) => (/gift ?box/i.test(label) ? 'GIFT_BOX' : /attar/i.test(label) ? 'ATTAR' : /car perfume/i.test(label) ? 'CAR_PERFUME' : TYPE_FOR[productType] || 'STANDARD');
 // admin wording only: one fragrance oil is sold as a spray, an attar and a car perfume (the store still says "Perfume")
 const TYPE_NAME = { PERFUME: 'Fragrance — Perfume, Attar & Car perfume' };
-const SHOWN_ON = { SPRAY: 'Perfumes', ATTAR: 'Attar', CAR_PERFUME: 'Car Perfume', LOTION: 'Body Lotion' };
+const SHOWN_ON = { SPRAY: 'Perfumes', ATTAR: 'Attar', CAR_PERFUME: 'Car Perfume', LOTION: 'Body Lotion', GIFT_BOX: 'Gift' };
 const blankVariant = (productType) => ({ key: Math.random().toString(36).slice(2), label: '', type: TYPE_FOR[productType] || 'STANDARD', sizeMl: '', sku: '', price: '', compareAtPrice: '', stock: 0, isActive: true });
 
 const EMPTY = {
@@ -187,6 +188,7 @@ export default function ProductForm({ productId }) {
                 <button type="button" className="btn btn--ghost btn--sm" onClick={() => addPreset('ATTAR')}>+ Attar sizes</button>
                 <button type="button" className="btn btn--ghost btn--sm" onClick={() => addPreset('CAR')}>+ Car perfume</button>
                 <button type="button" className="btn btn--ghost btn--sm" onClick={() => addPreset('COMBO')}>+ Combo (20 ml)</button>
+                <button type="button" className="btn btn--ghost btn--sm" onClick={() => addPreset('GIFT')}>+ Gift box</button>
               </>
             ) : null}
             {p.productType === 'BODY_LOTION' ? <button type="button" className="btn btn--ghost btn--sm" onClick={() => addPreset('BODY_LOTION')}>+ Lotion sizes</button> : null}

@@ -55,8 +55,9 @@ export default async function ProductPage({ params, searchParams }) {
   const usePhotoVariant = photoVariant && (isAvailable(photoVariant) || !variants.some(isAvailable));
   const initial = variants.find((v) => v.id === sp.variant) || (usePhotoVariant ? photoVariant : null) || variants.find(isAvailable) || variants[0];
   const isSpray = format === PERFUME_SCOPE.type;
-  const formatName = !formatView ? '' : comboView ? 'Combo' : isSpray ? 'Perfumes' : VARIANT_TYPES[format];
-  const formatSlug = !formatView ? '' : comboView ? 'combo' : isSpray ? 'perfume' : VARIANT_TYPES[format].toLowerCase().replace(/\s+/g, '-');
+  const giftView = format === 'GIFT_BOX';
+  const formatName = !formatView ? '' : comboView ? 'Combo' : isSpray ? 'Perfumes' : giftView ? 'Gift' : VARIANT_TYPES[format];
+  const formatSlug = !formatView ? '' : comboView ? 'combo' : isSpray ? 'perfume' : giftView ? 'gift' : VARIANT_TYPES[format].toLowerCase().replace(/\s+/g, '-');
   const eyebrowType = formatView && !isSpray ? VARIANT_TYPES[format] : PRODUCT_TYPES[product.productType];
   // the combo view shows only the photo of its own bottle (when there is one)
   const galleryImages = comboView && formatImage

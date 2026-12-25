@@ -11,7 +11,7 @@ const GROUPS = [
   { key: 'Attar', type: 'ATTAR', hint: 'Shown on the Attar page, and when an attar size is picked.' },
   { key: 'Car Perfume', type: 'CAR_PERFUME', hint: 'Shown on the Car Perfume page, and when the car perfume is picked.' },
   { key: COMBO_TAG, type: 'COMBO', hint: 'Shown on the Combo page, and when the 20 ml bottle is picked.' },
-  { key: GIFT_TAG, label: 'Gift', type: 'GIFT', hint: 'The fragrance in its gift box. Leads the card on the Gift page (tick "Gift" under Categories → Also show in), and shows with every size on the product page.' },
+  { key: GIFT_TAG, label: 'Gift', type: 'GIFT', hint: 'The fragrance in its gift box. Shown on the Gift page and with the gift box size. Set its price with "+ Gift box" under Sizes, prices & stock.' },
   { key: '', type: '', label: 'All sizes', hint: 'Shown with every size, after the photos made for it.' },
 ];
 
